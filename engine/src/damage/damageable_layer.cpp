@@ -226,3 +226,9 @@ DamageLayer DamageableLayer::Layer() const {
 int DamageableLayer::NumberOfFacets() const {
     return number_of_facets;
 }
+
+void DamageableLayer::Destroy() {
+    for (Resource<double> &facet : facets) {
+        facet = 0;
+    }
+}

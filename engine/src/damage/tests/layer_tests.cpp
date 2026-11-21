@@ -79,3 +79,14 @@ TEST(Layer, DamageKeepsMaximum) {
     EXPECT_EQ(layer.Facet(0).AdjustedValue(), 200);
     EXPECT_EQ(layer.Facet(0).MaxValue(), 200);
 }
+
+TEST(Layer, Destroy) {
+    DamageableLayer layer = DamageableLayer(DamageLayer::armor, FacetConfiguration::four, 10, Damage(1.0,1.0), false);
+
+    layer.Destroy();
+
+    for (int i = 0; i < 4; i++) {
+        EXPECT_EQ(layer.Percent(i), 0);
+    }
+    EXPECT_EQ(layer.TotalLayerValue(), 0);
+}

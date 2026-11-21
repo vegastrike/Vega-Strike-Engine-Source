@@ -84,6 +84,9 @@ public:
     DamageLayer Layer() const;
 
     int NumberOfFacets() const;
+
+    // Reduce every facet to zero
+    virtual void Destroy();
 };
 
 #endif //VEGA_STRIKE_ENGINE_DAMAGE_DAMAGEABLE_LAYER_H
