@@ -303,6 +303,23 @@ a widget from being adopted into two trees or from keeping its parent alive.
 `Container`s with a drawing job on top. The name is deliberately generic because
 the thing is — inside `namespace vega_draw` it reads as `vega_draw::Container`.
 
+### Lifetime: parent and child
+
+Ownership is the lifetime rule, so the answer to "who cleans up?" is the container.
+
+- `Container::m_children` is a `std::vector<std::unique_ptr<Widget>>`. Destroying a
+  container destroys its children, so a child never outlives the tree it was added to.
+- `Widget::parent()` is a raw, non-owning back-pointer that `addChild` sets. It is valid for
+  exactly as long as the child is in its container — and since there is no `removeChild` or
+  `takeChild`, a child cannot be detached, so it cannot outlive its parent and `parent()`
+  cannot dangle.
+- `Container::mouseCapture()` is the only other raw pointer into the tree. It is set on
+  mouse-down, cleared on mouse-up, and points at a widget the container owns, so it cannot
+  outlive the tree either.
+- One rule for the future: if a detach or remove API is ever added, it must clear
+  `m_mouse_capture` when the capturing widget leaves the tree. That is the only place the
+  invariants above would break.
+
 **Widgets**
 
 | Class | Header | Notes |
