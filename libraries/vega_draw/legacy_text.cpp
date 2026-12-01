@@ -26,6 +26,9 @@
  */
 #include "vega_draw/legacy_text.h"
 
+#include <boost/algorithm/hex.hpp>
+
+#include <cctype>
 #include <cstdlib>
 #include <string>
 #include <vector>
@@ -34,17 +37,7 @@ namespace vega_draw {
 namespace {
 
 bool is_hex_digit(char c) {
-    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
-}
-
-int hex_digit_value(char c) {
-    if (c >= '0' && c <= '9') {
-        return c - '0';
-    }
-    if (c >= 'a' && c <= 'f') {
-        return c - 'a' + 10;
-    }
-    return c - 'A' + 10;
+    return std::isxdigit(static_cast<unsigned char>(c)) != 0;
 }
 
 // Legacy colour components are 0..1 floats; convert to a byte. The old
@@ -69,7 +62,7 @@ bool read_number(const std::string &source, std::size_t &pos, float &out) {
     std::string token;
     while (pos < source.size()) {
         const char c = source[pos];
-        if ((c >= '0' && c <= '9') || c == '.') {
+        if (std::isdigit(static_cast<unsigned char>(c)) != 0 || c == '.') {
             token += c;
             ++pos;
         } else if (c == ',') {
@@ -203,9 +196,11 @@ TextLines ParseLegacyVegaText(const std::string &source, LegacyTextDialect diale
                 }
                 if (hex) {
                     flush_run();
-                    const int r = hex_digit_value(source[i + 1]) * 16 + hex_digit_value(source[i + 2]);
-                    const int g = hex_digit_value(source[i + 3]) * 16 + hex_digit_value(source[i + 4]);
-                    const int b = hex_digit_value(source[i + 5]) * 16 + hex_digit_value(source[i + 6]);
+                    unsigned char rgb[3] = {0, 0, 0};
+                    boost::algorithm::unhex(source.begin() + i + 1, source.begin() + i + 7, rgb);
+                    const int r = rgb[0];
+                    const int g = rgb[1];
+                    const int b = rgb[2];
                     color_stack.clear();
                     if (!(r == 0 && g == 0 && b == 0)) {
                         // "#000000" resets to the default colour, not literal black.
