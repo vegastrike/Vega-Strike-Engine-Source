@@ -13,15 +13,20 @@ Checks:
     - mpi-type-mismatch
     - openmp-use-default-none
     - abseil-*
+    - -abseil-string-find-startswith
+    - -abseil-string-find-str-contains
     - misc-*
     - -misc-multiple-inheritance
+    - -misc-use-anonymous-namespace
     - bugprone-*
     - clang-analyzer-*
     - llvm-*
+    - -llvm-use-ranges
     - modernize-*
     - performance-*
     - portability-*
     - readability-*
+    - -readability-identifier-length
 CheckOptions:
     - key: modernize-use-auto.MinTypeNameLength
       value: '999'
@@ -29,5 +34,7 @@ CheckOptions:
       value: false
     - key: modernize-use-trailing-return-type.TransformLambdas
       value: all_except_auto
+    - key: readability-implicit-bool-conversion.AllowPointerConditions
+      value: true
 ExtraArgs:
     - '-std=c++14'
