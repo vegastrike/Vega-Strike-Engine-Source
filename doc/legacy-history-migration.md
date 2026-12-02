@@ -145,7 +145,7 @@ The existing `classic` and `0.5.x` branches continue to serve as the active base
 
 ## 6. Migration Script Usage
 
-The script [`script/migrate_legacy_svn_history.py`](file:///home/bmeyer/Devel/opensource/vegastrike/engine/Vega-Strike-Engine-Source/script/migrate_legacy_svn_history.py) automates the recreation and validation of these branches and tags.
+The script [`script/migrate_legacy_svn_history.py`](../script/migrate_legacy_svn_history.py) automates the recreation and validation of these branches and tags.
 
 ### Prerequisites
 A local checkout of the Subversion repository containing either the entire repository or the `tags/` directory:
