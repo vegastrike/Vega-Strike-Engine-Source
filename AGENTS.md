@@ -95,6 +95,13 @@ implying that you did.
 17. **Licensing is GPLv3-or-later.** Keep existing file headers intact. Under the AI policy in
     `CONTRIBUTING.rst`, an AI agent is never added to a file's copyright or licence statement — only
     the human submitting the work.
+18. **Push to forks**: We utilize a fork development workflow. Work product should go to a copy/fork
+    of the repository in the user's account in order to make a cross-fork pull request, and not to
+    the organization's core repository. This helps keep the organization's repository space clean
+    for all users and allows users the freedom to manage their own branches as they like in their
+    own account's copy of the repository.
+19. **Declare yourself**: AI contributions should include an attribution for any author or AI agent
+    used to create the commits in the commit message.
 
 ## Code layout
 
