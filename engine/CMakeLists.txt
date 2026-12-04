@@ -249,6 +249,7 @@ SET(LIBGUI_SOURCES
     src/gui/glut_support.cpp
     src/gui/imgui_support.cpp
     src/gui/config_screen.cpp
+    src/gui/config_file_editor.cpp
     src/gui/config_screen.h
     src/gui/groupcontrol.cpp
     src/gui/guidefs.cpp
@@ -817,6 +818,7 @@ IF (USE_GTEST)
         src/components/tests/jump_drive_tests.cpp
         src/components/tests/utils_tests.cpp
         src/components/tests/operational_tests.cpp
+        src/components/tests/shield_tests.cpp
     )
     TARGET_INCLUDE_DIRECTORIES(${TEST_NAME} SYSTEM PRIVATE ${VSE_TST_INCLUDES})
     TARGET_INCLUDE_DIRECTORIES(${TEST_NAME} PRIVATE
