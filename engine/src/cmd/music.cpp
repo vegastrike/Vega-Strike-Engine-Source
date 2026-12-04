@@ -75,7 +75,7 @@ int muzak_count = 0;
 int muzak_cross_index = 0;
 std::mutex muzak_mutex;
 
-static void print_check_err(int errorcode, const char *str) {
+static void print_check_err(int errorcode, const char *str) noexcept {
 #ifndef _WIN32
     if (errorcode != 0) {
         static std::string const kUnknownError = "Unknown error";
@@ -84,7 +84,11 @@ static void print_check_err(int errorcode, const char *str) {
         if (err == nullptr) {
             err = kUnknownErrorStr;
         }
-        VS_LOG(error, (boost::format("ERROR IN PTHREAD FUNCTION %1%: %2% (%3%)\n") % str % err % errorcode));
+        try {
+            VS_LOG(error, (boost::format("ERROR IN PTHREAD FUNCTION %1%: %2% (%3%)\n") % str % err % errorcode));
+        } catch (const boost::io::format_error &) {
+            VS_LOG(error, "ERROR IN PTHREAD FUNCTION: boost::io::format_error");
+        }
     }
 #endif
 }
