@@ -416,7 +416,7 @@ void BaseInterface::Room::BaseShip::Draw(BaseInterface *base) {
                         24),
                 true);
 
-        (un)->DrawNow(final, FLT_MAX);
+        (un)->DrawNow(final, FLT_MAX, false);
         GFXDeleteLight(light);
         GFXDisable(DEPTHTEST);
         GFXDisable(DEPTHWRITE);
