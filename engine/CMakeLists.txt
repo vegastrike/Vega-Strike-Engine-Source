@@ -825,7 +825,11 @@ IF (USE_GTEST)
         src/components/tests/ship_functions_tests.cpp
         src/cmd/tests/unit_transfer_tests.cpp
         src/gfx/tests/ani_texture_tests.cpp
+        src/gfx/tests/gfx_vertex_tests.cpp
         src/gfx/ani_texture_utils.cpp
+        src/tests/vega_test.cpp
+        src/tests/vega_test.h
+        src/tests/cast_performance_tests.cpp
     )
     TARGET_INCLUDE_DIRECTORIES(${TEST_NAME} SYSTEM PRIVATE ${VSE_TST_INCLUDES})
     TARGET_INCLUDE_DIRECTORIES(${TEST_NAME} PRIVATE

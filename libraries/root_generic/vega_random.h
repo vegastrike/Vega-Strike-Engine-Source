@@ -238,7 +238,7 @@ public:
 
     /// generates a random float between min and max, inclusive
     float RandomFloatInRange(const float min, const float max) {
-        return UniformInclusive(min, max);
+        return static_cast<float>(UniformInclusive(min, max));
     }
 
     /// generates a random float between 0.0F and max, inclusive
