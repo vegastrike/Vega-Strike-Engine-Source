@@ -104,24 +104,26 @@ implying that you did.
     own account's copy of the repository.
 19. **Declare yourself**: AI contributions should include an attribution for any author or AI agent
     used to create the commits in the commit message.
-20. **Do not create .pyc python cache files.** When running Python commands (such as syntax checks), always set `PYTHONDONTWRITEBYTECODE=1` to prevent cache file creation. If .pyc files or `__pycache__` directories are accidentally created, delete them immediately.
+20. **Do not create .pyc python cache files.** When running Python commands (such as syntax checks), always set
+    `PYTHONDONTWRITEBYTECODE=1` to prevent cache file creation. If .pyc files or `__pycache__` directories are
+    accidentally created, delete them immediately.
 
 ## Code layout
 
-| Path | Contents |
-|---|---|
-| `engine/src/gfx/` | rendering: meshes, textures, sprites, HUD, radar, starfield, quadtree, particles, cockpit |
-| `engine/src/cmd/` | engine-side game logic: bases, briefings, AI, factions, mission scripting |
-| `engine/src/gui/` | UI widgets, the legacy `TextPlane`/`PaintText` text path, the ImGui text path |
-| `engine/src/gldrv/` | OpenGL driver layer: init, matrix, state, textures, window system |
-| `engine/src/components/` | ship subsystems: reactor, shield, hull, drive, cloak, ECM, FTL, jump |
-| `engine/src/audio/` | OpenAL sound: codecs, renderers, listeners, sources |
-| `engine/src/python/` | Python bindings and initialisation |
-| `engine/src/resource/` | asset loading: cargo, manifest, JSON, RNG |
-| `engine/src/configuration/` | `config.json` parsing and the game-configuration model |
-| `engine/src/in_*.cpp`, `engine/src/cmd/ai/` | input: mouse, keyboard, joystick to bindings and commands |
-| `engine/tools/`, `engine/objconv/`, `engine/launcher/` | asset converters, model tools, launcher |
-| `libraries/` | in-tree libraries; `libraries/cmd/` holds the portable object model (see below) |
+| Path                                                   | Contents                                                                                  |
+|--------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| `engine/src/gfx/`                                      | rendering: meshes, textures, sprites, HUD, radar, starfield, quadtree, particles, cockpit |
+| `engine/src/cmd/`                                      | engine-side game logic: bases, briefings, AI, factions, mission scripting                 |
+| `engine/src/gui/`                                      | UI widgets, the legacy `TextPlane`/`PaintText` text path, the ImGui text path             |
+| `engine/src/gldrv/`                                    | OpenGL driver layer: init, matrix, state, textures, window system                         |
+| `engine/src/components/`                               | ship subsystems: reactor, shield, hull, drive, cloak, ECM, FTL, jump                      |
+| `engine/src/audio/`                                    | OpenAL sound: codecs, renderers, listeners, sources                                       |
+| `engine/src/python/`                                   | Python bindings and initialisation                                                        |
+| `engine/src/resource/`                                 | asset loading: cargo, manifest, JSON, RNG                                                 |
+| `engine/src/configuration/`                            | `config.json` parsing and the game-configuration model                                    |
+| `engine/src/in_*.cpp`, `engine/src/cmd/ai/`            | input: mouse, keyboard, joystick to bindings and commands                                 |
+| `engine/tools/`, `engine/objconv/`, `engine/launcher/` | asset converters, model tools, launcher                                                   |
+| `libraries/`                                           | in-tree libraries; `libraries/cmd/` holds the portable object model (see below)           |
 
 Top-level `engine/src/` files: `main.cpp`, `main_loop.cpp`, `physics.cpp`, `star_system.cpp`, `universe.cpp`,
 `in_main.cpp`, `vs_logging.cpp`.
