@@ -74,22 +74,20 @@ void VegaStrikeLogger::InitLoggingPart2(const uint8_t debug_level,
             (
                     boost::log::keywords::file_name =
                             logging_dir_name + "/" + "vegastrike_%Y-%m-%d_%H_%M_%S.%f.log", /*< file name pattern >*/
-                    boost::log::keywords::rotation_size = 10 * 1024
-                            * 1024,                                               /*< rotate files every 10 MiB... >*/
+                    boost::log::keywords::rotation_size = kRotationSize,                    /*< rotate files every 10 MiB... >*/
                     boost::log::keywords::time_based_rotation =
                             boost::log::sinks::file::rotation_at_time_point(0, 0, 0),     /*< ...or at midnight >*/
                     boost::log::keywords::format =
                             "[%TimeStamp%]: %Message%",                                     /*< log record format >*/
                     boost::log::keywords::auto_flush =
                             true, /*false,*/                                                /*< whether to auto flush to the file after every line >*/
-                    boost::log::keywords::min_free_space = 5UL * 1024UL * 1024UL
-                            * 1024UL                                      /*< stop boost::log when there's only 5 GiB free space left >*/
+                    boost::log::keywords::min_free_space = kMinFreeSpace                    /*< stop boost::log when there's only 5 GiB free space left >*/
             );
 
     console_log_sink_->set_filter(severity >= important_info);
 }
 
-void VegaStrikeLogger::FlushLogs() {
+void VegaStrikeLogger::FlushLogs() const noexcept {
     if (!STATIC_VARS_DESTROYED) {
         logging_core_->flush();
     }
@@ -100,7 +98,7 @@ void VegaStrikeLogger::FlushLogs() {
     fflush(stderr);
 }
 
-void VegaStrikeLogger::FlushLogsProgramExiting() {
+void VegaStrikeLogger::FlushLogsProgramExiting() const noexcept {
     if (!STATIC_VARS_DESTROYED) {
         logging_core_->flush();
     }
@@ -135,13 +133,12 @@ VegaStrikeLogger::~VegaStrikeLogger() {
     logging_core_->remove_all_sinks();
 }
 
-void VegaStrikeLogger::Log(const vega_log_level level, const std::string &message) {
+void VegaStrikeLogger::Log(const vega_log_level level, const std::string &message) const noexcept {
     if (STATIC_VARS_DESTROYED) {
         return;
     }
     boost::log::record rec = slg_.open_record(boost::log::keywords::severity = level);
-    if (rec)
-    {
+    if (rec) {
         boost::log::record_ostream strm(rec);
         strm << message;
         strm.flush();
@@ -149,24 +146,24 @@ void VegaStrikeLogger::Log(const vega_log_level level, const std::string &messag
     }
 }
 
-void VegaStrikeLogger::LogAndFlush(const vega_log_level level, const std::string &message) {
+void VegaStrikeLogger::LogAndFlush(const vega_log_level level, const std::string &message) const noexcept {
     Log(level, message);
     FlushLogs();
 }
 
-void VegaStrikeLogger::LogFlushExit(const vega_log_level level, const std::string& message, const int exit_code = -50) {
+void VegaStrikeLogger::LogFlushExit(const vega_log_level level, const std::string &message,
+                                    const int exit_code = -50) const noexcept {
     Log(level, message);
     FlushLogsProgramExiting();
     VSExit(exit_code);
 }
 
-void VegaStrikeLogger::Log(const vega_log_level level, const char *message) {
+void VegaStrikeLogger::Log(const vega_log_level level, const char *message) const noexcept {
     if (STATIC_VARS_DESTROYED) {
         return;
     }
     boost::log::record rec = slg_.open_record(boost::log::keywords::severity = level);
-    if (rec)
-    {
+    if (rec) {
         boost::log::record_ostream strm(rec);
         strm << message;
         strm.flush();
@@ -174,37 +171,45 @@ void VegaStrikeLogger::Log(const vega_log_level level, const char *message) {
     }
 }
 
-void VegaStrikeLogger::LogAndFlush(const vega_log_level level, const char *message) {
+void VegaStrikeLogger::LogAndFlush(const vega_log_level level, const char *message) const noexcept {
     Log(level, message);
     FlushLogs();
 }
 
-void VegaStrikeLogger::LogFlushExit(const vega_log_level level, const char* message, const int exit_code = -50) {
+void VegaStrikeLogger::LogFlushExit(const vega_log_level level, const char *message,
+                                    const int exit_code = -50) const noexcept {
     Log(level, message);
     FlushLogsProgramExiting();
     VSExit(exit_code);
 }
 
-void VegaStrikeLogger::Log(const vega_log_level level, const boost::basic_format<char> &message) {
+void VegaStrikeLogger::Log(const vega_log_level level, const boost::basic_format<char> &message) const noexcept {
     if (STATIC_VARS_DESTROYED) {
         return;
     }
     boost::log::record rec = slg_.open_record(boost::log::keywords::severity = level);
-    if (rec)
-    {
+    if (rec) {
         boost::log::record_ostream strm(rec);
-        strm << message;
+        std::string                message_string;
+        try {
+            message_string = message.str();
+        } catch (const boost::io::format_error &ex) {
+            message_string = ex.what();
+        }
+        strm << message_string;
         strm.flush();
         slg_.push_record(boost::move(rec));
     }
 }
 
-void VegaStrikeLogger::LogAndFlush(const vega_log_level level, const boost::basic_format<char> &message) {
+void VegaStrikeLogger::LogAndFlush(const vega_log_level             level,
+                                   const boost::basic_format<char> &message) const noexcept {
     Log(level, message);
     FlushLogs();
 }
 
-void VegaStrikeLogger::LogFlushExit(const vega_log_level level, const boost::basic_format<char>& message, const int exit_code = -50) {
+void VegaStrikeLogger::LogFlushExit(const vega_log_level level, const boost::basic_format<char> &message,
+                                    const int exit_code = -50) const noexcept {
     Log(level, message);
     FlushLogsProgramExiting();
     VSExit(exit_code);
