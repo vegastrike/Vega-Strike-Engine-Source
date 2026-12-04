@@ -28,6 +28,7 @@
 
 #define PY_SSIZE_T_CLEAN
 #include <boost/python.hpp>
+#include <array>
 #include <map>
 #include <set>
 #include <algorithm>
@@ -52,7 +53,6 @@
 #include "src/audiolib.h"
 #include "src/universe.h"
 #include "src/star_system.h"
-#include "root_generic/vs_globals.h"
 #include "src/config_xml.h"
 #include "root_generic/lin_time.h"
 #include "cmd/collection.h"
@@ -77,11 +77,12 @@ std::mutex muzak_mutex;
 
 static void print_check_err(int errorcode, const char *str) {
 #ifndef _WIN32
-    if (errorcode) {
-        static char const unknown_error[16] = "Unknown error"; //added by chuck_starchaser to get rid of warning
+    if (errorcode != 0) {
+        static std::string const kUnknownError = "Unknown error";
+        static char const *kUnknownErrorStr = kUnknownError.c_str();
         char const *err = strerror(errorcode);
-        if (!err) {
-            err = unknown_error;
+        if (err == nullptr) {
+            err = kUnknownErrorStr;
         }
         VS_LOG(error, (boost::format("ERROR IN PTHREAD FUNCTION %1%: %2% (%3%)\n") % str % err % errorcode));
     }
@@ -113,7 +114,7 @@ Music::Music(Unit *parent) : random(false), p(parent), song(-1), thread_initiali
     pthread_mutexattr_settype( &checkme, PTHREAD_MUTEX_ERRORCHECK );
     checkerr( pthread_mutex_init( &musicinfo_mutex, &checkme ) );
 #else //ERRORCHECK_MUTEX
-    checkerr(pthread_mutex_init(&musicinfo_mutex, NULL));
+    checkerr(pthread_mutex_init(&musicinfo_mutex, nullptr));
 #endif //!ERRORCHECK_MUTEX
 
     //Lock it immediately, since the loader will want to wait for its first data upon creation.
@@ -125,13 +126,13 @@ Music::Music(Unit *parent) : random(false), p(parent), song(-1), thread_initiali
     lastlist = PEACELIST;
     // Playlist names now come from the merged JSON config (engine.json ->
     // audio.battle_playlist etc.), in the same order as the old XML.
-    const std::string *config_playlists[MAXLIST] = {
+    std::array<const std::string *, MAXLIST> const config_playlists = {
         &configuration().audio.battle_playlist, &configuration().audio.peace_playlist,
         &configuration().audio.panic_playlist, &configuration().audio.victory_playlist,
         &configuration().audio.loss_playlist,
     };
-    for (int i = 0; i < MAXLIST; i++) {
-        LoadMusic(config_playlists[i]->c_str());
+    for (const auto & config_playlist : config_playlists) {
+        LoadMusic(config_playlist->c_str());
     }
     soft_vol_up_latency = configuration().audio.music_volume_up_latency_flt;
     soft_vol_down_latency = configuration().audio.music_volume_down_latency_flt;
@@ -165,8 +166,8 @@ void Music::_SetVolume(float vol, bool hardware, float latency_override) {
     }
     this->vol = vol;
     this->soft_vol = vol;     //for now fixme for fading
-    for (auto iter = playingSource.begin(); iter != playingSource.end(); ++iter) {
-        AUDSoundGain(*iter, soft_vol, true);
+    for (int  const& each_sound : playingSource) {
+        AUDSoundGain(each_sound, soft_vol, true);
     }
 
 }
@@ -223,12 +224,6 @@ bool Music::LoadMusic(const char *file) {
     return true;
 }
 
-// Stephen G. Tuggy 2026-04-26 -- The previous implementation of this function returned an int on [0, max), so I am
-// doing the same. The chances of each value being returned are not identical, but oh well.
-static int randInt(const int max) {
-    return VegaRandom::Instance().RandomInt32UpTo(max - 1);
-}
-
 int Music::SelectTracks(int layer) {
     if (!configuration().audio.music) {
         return 0;
@@ -241,37 +236,38 @@ int Music::SelectTracks(int layer) {
             loopsleft--;
         }
         if (!playlist[lastlist].empty() && !playlist[lastlist].haspragma("norepeat")) {
-            int whichsong = should_shuffle
-                    ? VegaRandom::Instance().RandomInt32UpTo(playlist[lastlist].size() - 1)
+            size_t which_song = should_shuffle
+                    ? VegaRandom::Instance().RandomSizeTLessThan(playlist[lastlist].size())
                     : playlist[lastlist].counter++ % playlist[lastlist].size();
-            int spincount = 10;
+            int const which_song_int = static_cast<int>(which_song);
+            int spin_count = 10;
             std::list<std::string> &recent = muzak_collection[(layer >= 0) ? layer : 0].recent_songs;
-            while (should_shuffle && (--spincount > 0)
-                    && (std::find(recent.begin(), recent.end(), playlist[lastlist][whichsong]) != recent.end())) {
-                whichsong = VegaRandom::Instance().RandomInt32UpTo(playlist[lastlist].size() - 1);
+            while (should_shuffle && (--spin_count > 0)
+                    && (std::find(recent.begin(), recent.end(), playlist[lastlist][which_song]) != recent.end())) {
+                which_song = VegaRandom::Instance().RandomSizeTLessThan(playlist[lastlist].size());
             }
-            if (spincount <= 0) {
+            if (spin_count <= 0) {
                 recent.clear();
             }
-            recent.push_back(playlist[lastlist][whichsong]);
+            recent.push_back(playlist[lastlist][which_song]);
             while (recent.size() > maxrecent) {
                 recent.pop_front();
             }
-            GotoSong(lastlist, whichsong, true, layer);
-            return whichsong;
+            GotoSong(lastlist, which_song_int, true, layer);
+            return which_song_int;
         }
     }
-    if (_Universe && _Universe->activeStarSystem() != nullptr && _Universe->numPlayers()) {
+    if (_Universe && _Universe->activeStarSystem() != nullptr && _Universe->numPlayers() > 0) {
         CompileRunPython(dj_script);
     } else {
-        std::string loading_tune = configuration().audio.loading_sound;
+        std::string const loading_tune = configuration().audio.loading_sound;
         GotoSong(loading_tune, layer);
     }
     return 0;
 }
 
 namespace vega_music {
-std::map<std::string, AUDSoundProperties> cachedSongs;
+std::map<std::string, AUDSoundProperties> cached_songs;
 
 #ifndef _WIN32
 
@@ -300,18 +296,15 @@ readerThread(
         me->music_loading = true;
         me->music_loaded = false;
         me->music_load_info->success = false;
-        size_t len = me->music_load_info->hashname.length();
-        char *songname = static_cast<char *>(malloc(len + 1));
-        songname[len] = '\0';
-        memcpy(songname, me->music_load_info->hashname.data(), len);
-        std::map<std::string, AUDSoundProperties>::iterator wherecache = cachedSongs.find(songname);
-        bool foundcache = wherecache != cachedSongs.end();
-        std::string cachable_songs = configuration().audio.cache_songs;
-        bool docacheme = cachable_songs.find(songname) != std::string::npos;
-        if (foundcache == false && docacheme) {
+        std::string song_name = me->music_load_info->hashname;
+        auto where_cache = cached_songs.find(song_name);
+        bool const found_cache = where_cache != cached_songs.end();
+        std::string const cachable_songs = configuration().audio.cache_songs;
+        bool const do_cache_me = cachable_songs.find(song_name) != std::string::npos;
+        if (do_cache_me && !found_cache) {
             me->music_load_info->wave = nullptr;
-            cachedSongs[songname] = *me->music_load_info;
-            wherecache = cachedSongs.find(songname);
+            cached_songs[song_name] = *me->music_load_info;
+            where_cache = cached_songs.find(song_name);
         }
 #ifdef _WIN32
             ReleaseMutex( me->musicinfo_mutex );
@@ -320,18 +313,17 @@ readerThread(
 #endif
         {
             me->freeWav = true;
-            if (foundcache) {
-                *me->music_load_info = wherecache->second;
+            if (found_cache) {
+                *me->music_load_info = where_cache->second;
                 me->freeWav = false;
-            } else if (!AUDLoadSoundFile(songname, me->music_load_info, true)) {
-                VS_LOG(info, (boost::format("Failed to load music file \"%1%\"") % songname));
+            } else if (!AUDLoadSoundFile(song_name.c_str(), me->music_load_info, true)) {
+                VS_LOG(info, (boost::format("Failed to load music file \"%1%\"") % song_name));
             }
         }
-        if (me->freeWav && docacheme) {
+        if (me->freeWav && do_cache_me) {
             me->freeWav = false;
-            wherecache->second = *me->music_load_info;
+            where_cache->second = *me->music_load_info;
         }
-        free(songname);
         me->music_loaded = true;
         while (me->music_loaded) {
             micro_sleep(10000); //10ms of busywait for now... wait until end of frame.
@@ -345,7 +337,7 @@ readerThread(
     return nullptr;
 #endif
 }
-}
+} // namespace vega_music
 
 void Music::_LoadLastSongAsync() {
 
@@ -354,27 +346,26 @@ void Music::_LoadLastSongAsync() {
         //No touching anything here!
         return;
     }
-    std::string song = music_load_list.back();
+    std::string const song = music_load_list.back();
 
-    std::map<std::string, AUDSoundProperties>::iterator where = vega_music::cachedSongs.find(song);
-    if (where != vega_music::cachedSongs.end()) {
-        if (where->second.wave != nullptr) {
-            int source = AUDBufferSound(&where->second, true);
-            AUDStreamingSound(source);
+    auto const where = vega_music::cached_songs.find(song);
+    if ((where != vega_music::cached_songs.end()) && (where->second.wave != nullptr)) {
+        int const source = AUDBufferSound(&where->second, true);
+        AUDStreamingSound(source);
 
-            music_load_info->wave = nullptr;
-            if (source != -1) {
-                playingSource.push_back(source);
-            }
-            if (playingSource.size() == 1) {
-                //Start playing if first in list.
-                _StopNow();
-                AUDStartPlaying(playingSource.front());
-                AUDSoundGain(playingSource.front(), vol, true);
-            }
-            return;
+        music_load_info->wave = nullptr;
+        if (source != -1) {
+            playingSource.push_back(source);
         }
+        if (playingSource.size() == 1) {
+            //Start playing if first in list.
+            _StopNow();
+            AUDStartPlaying(playingSource.front());
+            AUDSoundGain(playingSource.front(), vol, true);
+        }
+        return;
     }
+
     music_load_info->hashname = song;
 #endif
     music_loading = true;
@@ -394,14 +385,14 @@ void Music::Listen() {
                 int trylock_ret = 0;
                 if (WaitForSingleObject( musicinfo_mutex, 0 ) == WAIT_TIMEOUT) {
 #else
-                int trylock_ret = pthread_mutex_trylock(&musicinfo_mutex);
+                int const trylock_ret = pthread_mutex_trylock(&musicinfo_mutex);
                 if (trylock_ret == EBUSY) {
 #endif
                     VS_LOG(warning, "Failed to lock music loading mutex despite loaded flag being set...\n");
                     return;
-                } else {
-                    checkerr(trylock_ret);
                 }
+                checkerr(trylock_ret);
+
                 music_loading = false;
                 music_loaded =
                         false;                 //once the loading thread sees this, it will try to grab a lock and wait.
@@ -409,7 +400,7 @@ void Music::Listen() {
 
 #ifdef HAVE_AL
                 if (music_load_info->success && music_load_info->wave) {
-                    int source = AUDBufferSound(music_load_info, true);
+                    int const source = AUDBufferSound(music_load_info, true);
                     if (freeWav) {
                         free(music_load_info->wave);
                         music_load_info->wave = nullptr;
@@ -433,17 +424,16 @@ void Music::Listen() {
                 return;                  //Returns if finished loading, since the AUDIsPlaying() could fail right now.
             }
         }
-        if (!playingSource.empty()) {
-            if (!AUDIsPlaying(playingSource.front())) {
-                AUDDeleteSound(playingSource.front(), true);
-                playingSource.pop_front();
-                if (!playingSource.empty()) {
-                    _StopNow();
-                    AUDStartPlaying(playingSource.front());
-                    AUDSoundGain(playingSource.front(), vol, true);
-                }
+        if ((!playingSource.empty()) && (!AUDIsPlaying(playingSource.front()))) {
+            AUDDeleteSound(playingSource.front(), true);
+            playingSource.pop_front();
+            if (!playingSource.empty()) {
+                _StopNow();
+                AUDStartPlaying(playingSource.front());
+                AUDSoundGain(playingSource.front(), vol, true);
             }
         }
+
         if (playingSource.empty() && muzak_collection[muzak_cross_index].playingSource.empty()
                 && music_load_list.empty() && muzak_collection[muzak_cross_index].music_load_list.empty()) {
             cur_song_file = "";
@@ -483,7 +473,7 @@ std::vector<std::string> rsplit(std::string tmpstr, std::string splitter) {
         ret.push_back(tmpstr.substr(where + 1));
         tmpstr = tmpstr.substr(0, where);
     }
-    if (tmpstr.length()) {
+    if (!tmpstr.empty()) {
         ret.push_back(tmpstr);
     }
     return ret;
@@ -491,7 +481,7 @@ std::vector<std::string> rsplit(std::string tmpstr, std::string splitter) {
 
 void Music::_GotoSong(std::string mus) {
     if (configuration().audio.music) {
-        if (mus == cur_song_file || mus.length() == 0) {
+        if (mus == cur_song_file || mus.empty()) {
             return;
         }
         cur_song_file = mus;
@@ -507,7 +497,7 @@ void Music::_GotoSong(std::string mus) {
                 VS_LOG(error, (boost::format("Error creating music load thread: %1$d\n") % GetLastError()));
             }
 #else
-            int thread_create_ret = pthread_create(&a_thread, nullptr, vega_music::readerThread, this);
+            int const thread_create_ret = pthread_create(&a_thread, nullptr, vega_music::readerThread, this);
             if (thread_create_ret == 0) {
                 thread_initialized = true;
             } else {
@@ -524,12 +514,12 @@ void Music::GotoSong(int whichlist, int whichsong, bool skip, int layer) {
     if (configuration().audio.music) {
         if (whichsong != NOLIST && whichlist != NOLIST && whichlist < static_cast<int>(playlist.size()) && whichsong
                 < static_cast<int>(playlist[whichlist].size())) {
-            if (muzak_collection[(layer >= 0) ? layer : 0].lastlist != whichlist) {
-                if (configuration().audio.shuffle_songs_section.clear_history_on_list_change) {
-                    std::list<std::string> &recent = muzak_collection[(layer >= 0) ? layer : 0].recent_songs;
-                    recent.clear();
-                }
+            if ((muzak_collection[(layer >= 0) ? layer : 0].lastlist != whichlist) &&
+                    configuration().audio.shuffle_songs_section.clear_history_on_list_change) {
+                std::list<std::string> &recent = muzak_collection[(layer >= 0) ? layer : 0].recent_songs;
+                recent.clear();
             }
+
             if ((layer < 0) && (muzak_count >= 2)) {
                 muzak_collection[0].lastlist = muzak_collection[1].lastlist = whichlist;
             } else {
@@ -562,10 +552,12 @@ void Music::_SkipRandSong(int whichlist, int layer) {
     }
     if (whichlist != NOLIST && whichlist >= 0 && whichlist < static_cast<int>(playlist.size())) {
         lastlist = whichlist;
-        const bool random = configuration().audio.shuffle_songs;
-        if (playlist[whichlist].size()) {
-            GotoSong(whichlist, random ? randInt(playlist[whichlist].size()) : playlist[whichlist].counter++
-                    % playlist[whichlist].size(), true, layer);
+        const bool randomize = configuration().audio.shuffle_songs;
+        if (!playlist[whichlist].empty()) {
+            GotoSong(whichlist,
+                     static_cast<int>(randomize ? VegaRandom::Instance().RandomSizeTLessThan(playlist[whichlist].size())
+                                                : playlist[whichlist].counter++ % playlist[whichlist].size()),
+                     true, layer);
         } else {
             VS_LOG(error, (boost::format("Error no songs in playlist %1$d\n") % whichlist));
         }
@@ -595,12 +587,12 @@ void Music::_SkipRandList(int layer) {
         return;
     }
     for (unsigned int i = 0; i < playlist.size(); i++) {
-        const bool random = configuration().audio.shuffle_songs;
+        const bool randomize = configuration().audio.shuffle_songs;
         if (!playlist[i].empty()) {
-            GotoSong(i,
-                    random ? randInt(playlist[i].size()) : playlist[i].counter++ % playlist[i].size(),
-                    false,
-                    layer);
+            GotoSong(static_cast<int>(i),
+                     static_cast<int>(randomize ? VegaRandom::Instance().RandomSizeTLessThan(playlist[i].size())
+                                                : playlist[i].counter++ % playlist[i].size()),
+                     false, layer);
         }
     }
 }
@@ -625,12 +617,11 @@ int Music::_Addlist(std::string listfile) {
     if (!configuration().audio.music) {
         return -1;
     }
-    bool retval = LoadMusic(listfile.c_str());
+    bool const retval = LoadMusic(listfile.c_str());
     if (retval) {
         return playlist.size() - 1;
-    } else {
-        return -1;
     }
+    return -1;
 }
 
 void Music::Skip(int layer) {
@@ -666,7 +657,11 @@ Music::~Music() {
 #endif
         int spindown = 50;         //Thread has 5 seconds to close down.
         while (threadalive && (spindown-- > 0)) {
-            micro_sleep(100000);
+            try {
+                micro_sleep(100000);
+            } catch (std::exception &e) {
+                VS_LOG(error, e.what());
+            }
         }
         if (threadalive) {
             threadalive = false;
@@ -738,8 +733,7 @@ void Music::Stop(int layer) {
 
 void Music::_StopNow() {
     if (configuration().audio.music) {
-        for (std::vector<int>::const_iterator iter = sounds_to_stop.begin(); iter != sounds_to_stop.end(); ++iter) {
-            int sound = *iter;
+        for (int const sound : sounds_to_stop) {
             AUDStopPlaying(sound);
             AUDDeleteSound(sound, true);
         }
@@ -749,8 +743,7 @@ void Music::_StopNow() {
 
 void Music::_StopLater() {
     if (configuration().audio.music) {
-        for (std::list<int>::const_iterator iter = playingSource.begin(); iter != playingSource.end(); ++iter) {
-            int sound = *iter;
+        for (int const sound : playingSource) {
             sounds_to_stop.push_back(sound);
         }
         playingSource.clear();
@@ -759,8 +752,7 @@ void Music::_StopLater() {
 
 void Music::_Stop() {
     if (configuration().audio.music) {
-        for (std::list<int>::const_iterator iter = playingSource.begin(); iter != playingSource.end(); ++iter) {
-            const int sound = *iter;
+        for (int const sound : playingSource) {
             AUDStopPlaying(sound);
             AUDDeleteSound(sound, true);
         }
