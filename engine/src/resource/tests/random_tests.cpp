@@ -42,7 +42,7 @@ TEST(random_utils, randomInt) {
 
 TEST(random_utils, randomDouble) {
     for (int i = 0; i < kNumRepetitions; ++i) {
-        int random_double = randomDouble();
+        double const random_double = randomDouble();
         EXPECT_GE(random_double, 0.0);
         EXPECT_LE(random_double, 1.0);
     }
@@ -114,7 +114,7 @@ TEST(VegaRandom, RandomFloat) {
 
 TEST(VegaRandom, RandomInt32InRange) {
     for (int i = 0; i < kNumRepetitions; ++i) {
-        int random_int32 = VegaRandom::Instance().RandomInt32InRange(-1000, 1000);
+        int_fast32_t const random_int32 = VegaRandom::Instance().RandomInt32InRange(-1000, 1000);
         EXPECT_GE(random_int32, -1000);
         EXPECT_LE(random_int32, 1000);
     }
@@ -122,7 +122,7 @@ TEST(VegaRandom, RandomInt32InRange) {
 
 TEST(VegaRandom, RandomInt32UpTo) {
     for (int i = 0; i < kNumRepetitions; ++i) {
-        int random_int32 = VegaRandom::Instance().RandomInt32UpTo(1000);
+        int_fast32_t const random_int32 = VegaRandom::Instance().RandomInt32UpTo(1000);
         EXPECT_GE(random_int32, 0);
         EXPECT_LE(random_int32, 1000);
     }
