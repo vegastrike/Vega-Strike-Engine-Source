@@ -55,7 +55,7 @@ enum vega_log_level {
     warning,
     serious_warning,
     error,
-    fatal
+    fatal,
 };
 
 BOOST_LOG_GLOBAL_LOGGER(my_logger, boost::log::sources::severity_logger_mt<VegaStrikeLogging::vega_log_level>)
@@ -82,8 +82,6 @@ using FileLogSink       = boost::log::sinks::synchronous_sink<FileLogBackEnd>;
 
 class VegaStrikeLogger {
 private:
-    constexpr static int                                               kRotationSize{10 * 1'024 * 1'024};
-    constexpr static uint64_t                                          kMinFreeSpace{5UL * 1024UL * 1024UL * 1024UL};
     boost::log::core_ptr logging_core_;
     boost::log::sources::severity_logger_mt<vega_log_level>& slg_;
     boost::shared_ptr<ConsoleLogBackEnd> console_log_back_end_;
@@ -95,7 +93,7 @@ private:
     VegaStrikeLogger();
     ~VegaStrikeLogger();
 public:
-    static VegaStrikeLogger& instance() {
+    static VegaStrikeLogger& instance() noexcept {
         static VegaStrikeLogger logger_instance;
         return logger_instance;
     }

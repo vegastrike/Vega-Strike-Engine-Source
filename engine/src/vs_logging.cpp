@@ -49,6 +49,8 @@ namespace VegaStrikeLogging {
 
 void VegaStrikeLogger::InitLoggingPart2(const uint8_t debug_level,
         const boost::filesystem::path &vega_strike_home_dir) {
+    constexpr static int      kRotationSize{10 * 1'024 * 1'024};
+    constexpr static uint64_t kMinFreeSpace{5UL * 1'024UL * 1'024UL * 1'024UL};
 
     const boost::filesystem::path &logging_dir = boost::filesystem::absolute("logs",
             vega_strike_home_dir);         /*< $HOME/.vegastrike/logs, typically >*/
