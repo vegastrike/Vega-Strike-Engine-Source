@@ -184,7 +184,8 @@ ADD_LINK_OPTIONS("$<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>,$<CXX_C
 
 # Now the source files are listed starting here!
 SET(LIBVS_LOGGING
-    src/vs_logging.cpp
+        src/vs_logging.h
+        src/vs_logging.cpp
 )
 
 SET(LIBCONFIG
