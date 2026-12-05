@@ -32,9 +32,11 @@ Use the scripts in `script/`. They exist so that bootstrapping, building, testin
 packaging each have one canonical way of being done, and they are what CI calls. See the `Commands`
 section for the exact commands to run.
 
-Preset names follow `[platform]-[generator]-[pie]-[gl]-[build-type]`; `CMakePresets.json` is the
-source of truth, and both `script/build` and `script/test` pick their preset by that name. Build
-trees go under `build/<preset-name>/`. If no script fits the task, the underlying commands are
+Preset names follow `[platform]-[generator]-[pie]-[gl]-[build-type]` on Linux (where `[gl]`
+is `glvnd` or `legacy-gl`); on macOS and Windows the pattern is
+`[platform]-[generator]-[pie]-[build-type]`. `CMakePresets.json` is the source of truth, and
+both `script/build` and `script/test` pick their preset by that name. Build trees go under
+`build/<preset-name>/`. If no script fits the task, the underlying commands are
 `cmake --preset <preset-name>` and `cmake --build build/<preset-name>` — but prefer the script.
 
 The engine binary is `vegastrike-engine` — older scripts and documentation may still call it
@@ -95,6 +97,13 @@ implying that you did.
 17. **Licensing is GPLv3-or-later.** Keep existing file headers intact. Under the AI policy in
     `CONTRIBUTING.rst`, an AI agent is never added to a file's copyright or licence statement — only
     the human submitting the work.
+18. **Push to forks**: We utilize a fork development workflow. Work product should go to a copy/fork
+    of the repository in the user's account in order to make a cross-fork pull request, and not to
+    the organization's core repository. This helps keep the organization's repository space clean
+    for all users and allows users the freedom to manage their own branches as they like in their
+    own account's copy of the repository.
+19. **Declare yourself**: AI contributions should include an attribution for any author or AI agent
+    used to create the commits in the commit message.
 
 ## Code layout
 
@@ -109,7 +118,7 @@ implying that you did.
 | `engine/src/python/` | Python bindings and initialisation |
 | `engine/src/resource/` | asset loading: cargo, manifest, JSON, RNG |
 | `engine/src/configuration/` | `config.json` parsing and the game-configuration model |
-| `engine/src/in_*.cpp`, `engine/src/ai/` | input: mouse, keyboard, joystick to bindings and commands |
+| `engine/src/in_*.cpp`, `engine/src/cmd/ai/` | input: mouse, keyboard, joystick to bindings and commands |
 | `engine/tools/`, `engine/objconv/`, `engine/launcher/` | asset converters, model tools, launcher |
 | `libraries/` | in-tree libraries; `libraries/cmd/` holds the portable object model (see below) |
 
