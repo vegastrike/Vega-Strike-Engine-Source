@@ -26,8 +26,6 @@
  */
 #include "vega_draw/legacy_text.h"
 
-#include <boost/algorithm/hex.hpp>
-
 #include <cctype>
 #include <cstdlib>
 #include <string>
@@ -196,11 +194,11 @@ TextLines ParseLegacyVegaText(const std::string &source, LegacyTextDialect diale
                 }
                 if (hex) {
                     flush_run();
-                    unsigned char rgb[3] = {0, 0, 0};
-                    boost::algorithm::unhex(source.begin() + i + 1, source.begin() + i + 7, rgb);
-                    const int r = rgb[0];
-                    const int g = rgb[1];
-                    const int b = rgb[2];
+                    // All six digits were just checked to be hex, so std::stoi cannot fail.
+                    const std::string hex_digits = source.substr(i + 1, 6);
+                    const int r = std::stoi(hex_digits.substr(0, 2), nullptr, 16);
+                    const int g = std::stoi(hex_digits.substr(2, 2), nullptr, 16);
+                    const int b = std::stoi(hex_digits.substr(4, 2), nullptr, 16);
                     color_stack.clear();
                     if (!(r == 0 && g == 0 && b == 0)) {
                         // "#000000" resets to the default colour, not literal black.
