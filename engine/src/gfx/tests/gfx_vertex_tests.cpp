@@ -275,7 +275,7 @@ TEST(Resizable, Sanity) {
     constexpr size_t kNumVertices = 50;
     Resizable<GFXColorVertex> resizable{};
     EXPECT_EQ(resizable.size(), 0);
-    std::vector<GFXColorVertex *> original{};
+    std::vector<GFXColorVertex> original{};
     for (size_t i = 0; i < kNumVertices; ++i) {
         GFXColorVertex gfx_color_vertex{};
         gfx_color_vertex.s = VegaRandom::Instance().RandomFloat();
@@ -294,26 +294,26 @@ TEST(Resizable, Sanity) {
         gfx_color_vertex.g = VegaRandom::Instance().RandomFloat();
         gfx_color_vertex.b = VegaRandom::Instance().RandomFloat();
         gfx_color_vertex.a = VegaRandom::Instance().RandomFloat();
-        original.emplace_back(&gfx_color_vertex);
+        original.push_back(gfx_color_vertex);
         resizable.push_back(gfx_color_vertex);
-        EXPECT_EQ(resizable.size(), i);
+        EXPECT_EQ(resizable.size(), i + 1);
         for (unsigned int j = 0; j < i; ++j) {
-            EXPECT_EQ(resizable.at(j).s, original.at(j)->s);
-            EXPECT_EQ(resizable.at(j).t, original.at(j)->t);
-            EXPECT_EQ(resizable.at(j).i, original.at(j)->i);
-            EXPECT_EQ(resizable.at(j).j, original.at(j)->j);
-            EXPECT_EQ(resizable.at(j).k, original.at(j)->k);
-            EXPECT_EQ(resizable.at(j).x, original.at(j)->x);
-            EXPECT_EQ(resizable.at(j).y, original.at(j)->y);
-            EXPECT_EQ(resizable.at(j).z, original.at(j)->z);
-            EXPECT_EQ(resizable.at(j).tx, original.at(j)->tx);
-            EXPECT_EQ(resizable.at(j).ty, original.at(j)->ty);
-            EXPECT_EQ(resizable.at(j).tz, original.at(j)->tz);
-            EXPECT_EQ(resizable.at(j).tw, original.at(j)->tw);
-            EXPECT_EQ(resizable.at(j).r, original.at(j)->r);
-            EXPECT_EQ(resizable.at(j).g, original.at(j)->g);
-            EXPECT_EQ(resizable.at(j).b, original.at(j)->b);
-            EXPECT_EQ(resizable.at(j).a, original.at(j)->a);
+            EXPECT_EQ(resizable.at(j).s, original.at(j).s);
+            EXPECT_EQ(resizable.at(j).t, original.at(j).t);
+            EXPECT_EQ(resizable.at(j).i, original.at(j).i);
+            EXPECT_EQ(resizable.at(j).j, original.at(j).j);
+            EXPECT_EQ(resizable.at(j).k, original.at(j).k);
+            EXPECT_EQ(resizable.at(j).x, original.at(j).x);
+            EXPECT_EQ(resizable.at(j).y, original.at(j).y);
+            EXPECT_EQ(resizable.at(j).z, original.at(j).z);
+            EXPECT_EQ(resizable.at(j).tx, original.at(j).tx);
+            EXPECT_EQ(resizable.at(j).ty, original.at(j).ty);
+            EXPECT_EQ(resizable.at(j).tz, original.at(j).tz);
+            EXPECT_EQ(resizable.at(j).tw, original.at(j).tw);
+            EXPECT_EQ(resizable.at(j).r, original.at(j).r);
+            EXPECT_EQ(resizable.at(j).g, original.at(j).g);
+            EXPECT_EQ(resizable.at(j).b, original.at(j).b);
+            EXPECT_EQ(resizable.at(j).a, original.at(j).a);
         }
     }
 
