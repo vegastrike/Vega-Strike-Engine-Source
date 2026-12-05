@@ -386,15 +386,30 @@ public:
     };
     friend class Room;
     friend class Room::BaseTalk;
+private:
     int cur_room_;
     std::vector<Room *> rooms_;
     TextPlane other_text_;
-    static BaseInterface *CurrentBase;
+public:
+    static BaseInterface *current_base_;
     bool CallComp;
     UnitContainer caller;
     UnitContainer baseun;
 
     std::string python_kbhandler;
+
+public:
+    int CurRoom() const {
+        return cur_room_;
+    }
+
+    std::vector<Room *> &Rooms() {
+        return rooms_;
+    }
+
+    static BaseInterface *CurrentBase() {
+        return current_base_;
+    }
 
 #ifdef BASE_MAKER
     void EndXML( FILE *fp ) const;

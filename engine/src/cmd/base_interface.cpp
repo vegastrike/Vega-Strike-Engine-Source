@@ -652,8 +652,8 @@ void BaseInterface::Room::BaseTalk::Draw(BaseInterface *base) {
     if ((boost::range::find(active_talks, this) == active_talks.end())
             || (curchar >= message.size() && curtime > ((delay * static_cast<double>(message.size())) + 2))) {
         curtime = 0.0;
-        const auto ind = boost::range::find(base->rooms_[base->cur_room_]->objs, this);
-        if (ind != base->rooms_[base->cur_room_]->objs.end()) {
+        const auto ind = boost::range::find(base->Rooms().at(base->CurRoom())->objs, this);
+        if (ind != base->Rooms().at(base->CurRoom())->objs.end()) {
             *ind = nullptr;
         }
         const auto ind2 = boost::range::find(active_talks, this);
@@ -696,13 +696,13 @@ static constexpr ImGuiWindowFlags window_flags =
         ImGuiWindowFlags_NoBackground |
         ImGuiWindowFlags_NoDecoration;   // makes it transparent
 
-BaseInterface *BaseInterface::CurrentBase = nullptr;
+BaseInterface *BaseInterface::current_base_ = nullptr;
 
 bool RefreshGUI() {
     bool retval = false;
-    if ((_Universe->AccessCockpit() != nullptr) && ((BaseInterface::CurrentBase != nullptr) &&
-            _Universe->AccessCockpit()->GetParent() == BaseInterface::CurrentBase->caller.GetUnit())) {
-        if (BaseInterface::CurrentBase->CallComp) {
+    if ((_Universe->AccessCockpit() != nullptr) && ((BaseInterface::current_base_ != nullptr) &&
+            _Universe->AccessCockpit()->GetParent() == BaseInterface::current_base_->caller.GetUnit())) {
+        if (BaseInterface::current_base_->CallComp) {
 #ifdef NEW_GUI
             globalWindowManager().draw();
             return true;
@@ -711,7 +711,7 @@ bool RefreshGUI() {
             return RefreshInterface();
 #endif
         } else {
-            BaseInterface::CurrentBase->Draw();
+            BaseInterface::current_base_->Draw();
         }
         retval = true;
     }
@@ -962,8 +962,8 @@ void BaseInterface::ClickWin(int button, int state, int x, int y) {
     } else if (state == WS_MOUSE_UP) {
         getMouseButtonMask() &= ~(1 << (button - 1));
     }
-    if (CurrentBase) {
-        if (CurrentBase->CallComp) {
+    if (current_base_) {
+        if (current_base_->CallComp) {
 #ifdef NEW_GUI
             EventManager::
 #else
@@ -971,7 +971,7 @@ void BaseInterface::ClickWin(int button, int state, int x, int y) {
 #endif
             ProcessMouseClick(button, state, x, y);
         } else {
-            CurrentBase->Click(x, y, button, state);
+            current_base_->Click(x, y, button, state);
         }
     } else {
         NavigationSystem::mouseClick(button, state, x, y);
@@ -985,8 +985,8 @@ void BaseInterface::PassiveMouseOverWin(int x, int y) {
     // and the computer path applies its own sensitivity handling in
     // EventManager. Passing raw pixels keeps hover consistent with clicks.
     SetSoftwareMousePosition(x, y);
-    if (CurrentBase) {
-        if (CurrentBase->CallComp) {
+    if (current_base_) {
+        if (current_base_->CallComp) {
 #ifdef NEW_GUI
             EventManager::
 #else
@@ -994,7 +994,7 @@ void BaseInterface::PassiveMouseOverWin(int x, int y) {
 #endif
             ProcessMousePassive(x, y);
         } else {
-            CurrentBase->MouseOver(x, y);
+            current_base_->MouseOver(x, y);
         }
     } else {
         NavigationSystem::mouseMotion(x, y);
@@ -1004,8 +1004,8 @@ void BaseInterface::PassiveMouseOverWin(int x, int y) {
 void BaseInterface::ActiveMouseOverWin(int x, int y) {
     // See PassiveMouseOverWin: do NOT apply ModifyMouseSensitivity here.
     SetSoftwareMousePosition(x, y);
-    if (CurrentBase) {
-        if (CurrentBase->CallComp) {
+    if (current_base_) {
+        if (current_base_->CallComp) {
 #ifdef NEW_GUI
             EventManager::
 #else
@@ -1013,7 +1013,7 @@ void BaseInterface::ActiveMouseOverWin(int x, int y) {
 #endif
             ProcessMouseActive(x, y);
         } else {
-            CurrentBase->MouseOver(x, y);
+            current_base_->MouseOver(x, y);
         }
     } else {
         NavigationSystem::mouseDrag(x, y);
@@ -1068,7 +1068,7 @@ BaseInterface::~BaseInterface() {
         VSFileSystem::vs_close( fp );
     }
 #endif
-    CurrentBase = nullptr;
+    current_base_ = nullptr;
     restore_main_loop();
     for (auto & room : rooms_) {
         delete room;
@@ -1088,13 +1088,13 @@ static void base_keyboard_cb(unsigned int ch, unsigned int mod, bool release, in
     unsigned int const shiftedch =
             ((WSK_MOD_LSHIFT == (mod & WSK_MOD_LSHIFT)) || (WSK_MOD_RSHIFT == (mod & WSK_MOD_RSHIFT))) ? shiftup(ch)
                     : ch;
-    if (BaseInterface::CurrentBase && !BaseInterface::CurrentBase->CallComp) {
+    if (BaseInterface::current_base_ && !BaseInterface::current_base_->CallComp) {
         //Flush buffer
         if (!base_keyboard_queue.empty()) {
             BaseInterface::ProcessKeyboardBuffer();
         }
         //Send directly to base interface handlers
-        BaseInterface::CurrentBase->Key(shiftedch, amods, release, x, y);
+        BaseInterface::current_base_->Key(shiftedch, amods, release, x, y);
     } else
         //Queue keystroke
     if (!release) {
@@ -1107,7 +1107,7 @@ void BaseInterface::InitCallbacks() {
     winsys_set_mouse_func(ClickWin);
     winsys_set_motion_func(ActiveMouseOverWin);
     winsys_set_passive_motion_func(PassiveMouseOverWin);
-    CurrentBase = this;
+    current_base_ = this;
     CallComp = false;
     const bool simulate_while_at_base = configuration().physics.simulate_while_docked;
     if (!simulate_while_at_base && _Universe->numPlayers() <= 1) {
@@ -1201,7 +1201,7 @@ BaseInterface::BaseInterface(const char *basefile, Unit *base, Unit *un) :
                 vs_config->getColor("Base_Text_Color_Background", GFXColor(0, 0, 0, 1))),
         other_text_(vs_config->getColor("Fixer_Text_Color_Foreground", GFXColor(1, 1, .5, 1)),
                 vs_config->getColor("FixerTextColor_Background", GFXColor(0, 0, 0, 1))) {
-    CurrentBase = this;
+    current_base_ = this;
     CallComp = false;
     index_of_link_mouse_over_last_ = 0;
     enable_dj_ = true;
@@ -1260,21 +1260,21 @@ BaseInterface::BaseInterface(const char *basefile, Unit *base, Unit *un) :
 
 //Need this for NEW_GUI.  Can't ifdef it out because it needs to link.
 void InitCallbacks(void) {
-    if (BaseInterface::CurrentBase) {
-        BaseInterface::CurrentBase->InitCallbacks();
+    if (BaseInterface::current_base_) {
+        BaseInterface::current_base_->InitCallbacks();
     }
 }
 
 void TerminateCurrentBase(void) {
-    if (BaseInterface::CurrentBase) {
-        BaseInterface::CurrentBase->Terminate();
-        BaseInterface::CurrentBase = nullptr;
+    if (BaseInterface::current_base_) {
+        BaseInterface::current_base_->Terminate();
+        BaseInterface::current_base_ = nullptr;
     }
 }
 
 void CurrentBaseUnitSet(Unit *un) {
-    if (BaseInterface::CurrentBase) {
-        BaseInterface::CurrentBase->caller.SetUnit(un);
+    if (BaseInterface::current_base_) {
+        BaseInterface::current_base_->caller.SetUnit(un);
     }
 }
 //end NEW_GUI.
@@ -1308,7 +1308,7 @@ void BaseInterface::Terminate() {
             vec.push_back(string());
             saveStringList(cpt, mission_key, vec);
         }
-        BaseInterface::CurrentBase = nullptr;
+        BaseInterface::current_base_ = nullptr;
         restore_main_loop();
         delete this;
     }
@@ -1408,14 +1408,14 @@ void BaseInterface::Room::Talk::Click(BaseInterface *base, float x, float y, int
     if (state == WS_MOUSE_UP) {
         Link::Click(base, x, y, button, state);
         if (index >= 0) {
-            delete base->rooms_[curroom]->objs[index];
-            base->rooms_[curroom]->objs[index] = nullptr;
+            delete base->Rooms().at(curroom)->objs[index];
+            base->Rooms().at(curroom)->objs[index] = nullptr;
             index = -1;
             base->other_text_.SetText("");
         } else if (!say.empty()) {
-            curroom = base->cur_room_;
+            curroom = base->CurRoom();
             size_t const sayindex = rand() % say.size();
-            base->rooms_[curroom]->objs.push_back(new Room::BaseTalk(say[sayindex], "currentmsg", true));
+            base->Rooms().at(curroom)->objs.push_back(new Room::BaseTalk(say[sayindex], "currentmsg", true));
             if (!soundfiles[sayindex].empty()) {
                 int const sound = AUDCreateSoundWAV(soundfiles[sayindex], false);
                 if (sound == -1) {
@@ -1596,10 +1596,10 @@ void BaseInterface::Draw() {
 }
 
 void BaseInterface::ProcessKeyboardBuffer() {
-    if (CurrentBase && (!CurrentBase->CallComp)) {
+    if (current_base_ && (!current_base_->CallComp)) {
         for (unsigned int  const& it : base_keyboard_queue) {
-            CurrentBase->Key(it, 0, false, 0, 0);
-            CurrentBase->Key(it, 0, true, 0, 0);
+            current_base_->Key(it, 0, false, 0, 0);
+            current_base_->Key(it, 0, true, 0, 0);
         }
         base_keyboard_queue.clear();
     }

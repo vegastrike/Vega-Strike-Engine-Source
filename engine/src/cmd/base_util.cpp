@@ -85,13 +85,13 @@ using Audio::Vector3;
 using namespace XMLSupport;
 namespace BaseUtil {
 inline BaseInterface::Room *CheckRoom(int room) {
-    if (!BaseInterface::current_base_) {
+    if (!BaseInterface::CurrentBase()) {
         return nullptr;
     }
-    if (room < 0 || room >= static_cast<int>(BaseInterface::current_base_->rooms_.size())) {
+    if (room < 0 || room >= static_cast<int>(BaseInterface::CurrentBase()->Rooms().size())) {
         return nullptr;
     }
-    return BaseInterface::current_base_->rooms_[room];
+    return BaseInterface::CurrentBase()->Rooms().at(room);
 }
 
 /*
@@ -130,7 +130,7 @@ public:
 
     void onEndOfStream(Source &source) override {
         // Verify context before switching rooms
-        if (BaseInterface::current_base_ != nullptr) {
+        if (BaseInterface::CurrentBase() != nullptr) {
             if (BaseUtil::GetCurRoom() == sourceRoom) {
                 // We're in the right context, switch to target room
                 const BaseInterface::Room *room = CheckRoom(sourceRoom);
@@ -157,13 +157,14 @@ public:
     };
 };
 
+// TODO: Change return type to size_t
 int Room(const std::string &text) {
-    if (!BaseInterface::current_base_) {
+    if (!BaseInterface::CurrentBase()) {
         return -1;
     }
-    BaseInterface::current_base_->rooms_.push_back(new BaseInterface::Room());
-    BaseInterface::current_base_->rooms_.back()->deftext = text;
-    return BaseInterface::current_base_->rooms_.size() - 1;
+    BaseInterface::CurrentBase()->Rooms().push_back(new BaseInterface::Room());
+    BaseInterface::CurrentBase()->Rooms().back()->deftext = text;
+    return static_cast<int>(BaseInterface::CurrentBase()->Rooms().size() - 1);
 }
 
     void Texture(int room, std::string index, std::string file, float x, float y) {
@@ -383,7 +384,7 @@ void StopVideo(int room, std::string index) {
 }
 
 void SetDJEnabled(bool enabled) {
-    BaseInterface::current_base_->setDJEnabled(enabled);
+    BaseInterface::CurrentBase()->setDJEnabled(enabled);
     if (!enabled) {
         Music::Stop();
     }
@@ -729,39 +730,39 @@ void Python(int room,
 }
 
 void GlobalKeyPython(std::string pythonfile) {
-    if (BaseInterface::current_base_) {
-        BaseInterface::current_base_->python_kbhandler = pythonfile;
+    if (BaseInterface::CurrentBase()) {
+        BaseInterface::CurrentBase()->python_kbhandler = pythonfile;
     }
 }
 
 void MessageToRoom(int room, std::string text) {
-    if (!BaseInterface::current_base_) {
+    if (!BaseInterface::CurrentBase()) {
         return;
     }
-    BaseInterface::current_base_->rooms_[room]->objs
+    BaseInterface::CurrentBase()->Rooms().at(room)->objs
             .push_back(new BaseInterface::Room::BaseTalk(text, "currentmsg", true));
 }
 
 void EnqueueMessageToRoom(int room, std::string text) {
-    if (!BaseInterface::current_base_) {
+    if (!BaseInterface::CurrentBase()) {
         return;
     }
-    BaseInterface::current_base_->rooms_[room]->objs
+    BaseInterface::CurrentBase()->Rooms().at(room)->objs
             .push_back(new BaseInterface::Room::BaseTalk(text, "currentmsg", false));
 }
 
 void Message(std::string text) {
-    if (!BaseInterface::current_base_) {
+    if (!BaseInterface::CurrentBase()) {
         return;
     }
-    MessageToRoom(BaseInterface::current_base_->cur_room_, text);
+    MessageToRoom(BaseInterface::CurrentBase()->CurRoom(), text);
 }
 
 void EnqueueMessage(std::string text) {
-    if (!BaseInterface::current_base_) {
+    if (!BaseInterface::CurrentBase()) {
         return;
     }
-    EnqueueMessageToRoom(BaseInterface::current_base_->cur_room_, text);
+    EnqueueMessageToRoom(BaseInterface::CurrentBase()->CurRoom(), text);
 }
 
 void EraseLink(const int room, std::string index) {
@@ -785,10 +786,10 @@ void EraseObj(const int room, std::string index) {
 }
 
 int GetCurRoom() {
-    if (!BaseInterface::current_base_) {
+    if (!BaseInterface::CurrentBase()) {
         return -1;
     }
-    return BaseInterface::current_base_->cur_room_;
+    return BaseInterface::CurrentBase()->CurRoom();
 }
 
 void SetCurRoom(int room) {
@@ -796,28 +797,28 @@ void SetCurRoom(int room) {
     if (!newroom) {
         return;
     }
-    if (!BaseInterface::current_base_) {
+    if (!BaseInterface::CurrentBase()) {
         return;
     }
-    BaseInterface::current_base_->GotoLink(room);
+    BaseInterface::CurrentBase()->GotoLink(room);
 }
 
 int GetNumRoom() {
-    if (!BaseInterface::current_base_) {
+    if (!BaseInterface::CurrentBase()) {
         return -1;
     }
-    return BaseInterface::current_base_->rooms_.size();
+    return BaseInterface::CurrentBase()->Rooms().size();
 }
 
 bool BuyShip(std::string name, bool my_fleet, bool force_base_inventory) {
-    Unit *base = BaseInterface::current_base_->baseun.GetUnit();
-    Unit *un = BaseInterface::current_base_->caller.GetUnit();
+    Unit *base = BaseInterface::CurrentBase()->baseun.GetUnit();
+    Unit *un = BaseInterface::CurrentBase()->caller.GetUnit();
     return ::buyShip(base, un, name, my_fleet, force_base_inventory, nullptr);
 }
 
 bool SellShip(std::string name) {
-    Unit *base = BaseInterface::current_base_->baseun.GetUnit();
-    Unit *un = BaseInterface::current_base_->caller.GetUnit();
+    Unit *base = BaseInterface::CurrentBase()->baseun.GetUnit();
+    Unit *un = BaseInterface::CurrentBase()->caller.GetUnit();
     return ::sellShip(base, un, name, nullptr);
 }
 
@@ -893,8 +894,8 @@ void LoadBaseInterface(string name) {
 }
 
 void LoadBaseInterfaceAtDock(string name, Unit *dockat, Unit *dockee) {
-    if (BaseInterface::current_base_) {
-        BaseInterface::current_base_->Terminate();
+    if (BaseInterface::CurrentBase()) {
+        BaseInterface::CurrentBase()->Terminate();
     }
     BaseInterface *base = new BaseInterface(name.c_str(), dockat, dockee);
     base->InitCallbacks();
@@ -913,4 +914,3 @@ void ExitGame() {
     CockpitKeys::QuitNow();
 }
 }
-
