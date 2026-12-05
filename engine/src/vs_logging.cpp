@@ -33,7 +33,6 @@
 #include <string>
 #include <cstdint>
 
-#include <boost/smart_ptr/make_shared_object.hpp>
 #include <boost/log/core.hpp>
 #include <boost/log/expressions.hpp>
 #include <boost/log/sources/severity_logger.hpp>
