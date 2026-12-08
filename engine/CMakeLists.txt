@@ -249,6 +249,7 @@ SET(LIBGUI_SOURCES
     src/gui/glut_support.cpp
     src/gui/imgui_support.cpp
     src/gui/config_screen.cpp
+    src/gui/config_file_editor.cpp
     src/gui/config_screen.h
     src/gui/groupcontrol.cpp
     src/gui/guidefs.cpp
@@ -263,6 +264,7 @@ SET(LIBGUI_SOURCES
     src/gui/staticdisplay.cpp
     src/gui/text_area.cpp
     src/gui/textinputdisplay.cpp
+    src/gui/vega_text.cpp
     src/gui/window.cpp
     src/gui/windowcontroller.cpp
 )
@@ -346,6 +348,8 @@ SET(LIBCMDSERVER_SOURCES
 
 SET(LIBGFXCLIENT_SOURCES
     src/gfx/ani_texture.cpp
+    src/gfx/ani_texture_utils.cpp
+    src/gfx/ani_texture_utils.h
     src/gfx/animation.cpp
     src/gfx/aux_logo.cpp
     src/gfx/aux_palette.cpp
@@ -704,6 +708,7 @@ IF (NOT DISABLE_CLIENT)
                           vegastrike_posh
                           vegastrike_imgui
                           vegastrike_gui
+                          vegastrike_vega_draw
                           vegastrike_cmd
                           vegastrike-OPcollide
     )
@@ -817,6 +822,11 @@ IF (USE_GTEST)
         src/components/tests/jump_drive_tests.cpp
         src/components/tests/utils_tests.cpp
         src/components/tests/operational_tests.cpp
+        src/components/tests/shield_tests.cpp
+        src/components/tests/ship_functions_tests.cpp
+        src/cmd/tests/unit_transfer_tests.cpp
+        src/gfx/tests/ani_texture_tests.cpp
+        src/gfx/ani_texture_utils.cpp
     )
     TARGET_INCLUDE_DIRECTORIES(${TEST_NAME} SYSTEM PRIVATE ${VSE_TST_INCLUDES})
     TARGET_INCLUDE_DIRECTORIES(${TEST_NAME} PRIVATE
@@ -895,20 +905,30 @@ IF (USE_GTEST)
         TARGET_COMPILE_DEFINITIONS(${TEST_NAME} PUBLIC "$<$<CONFIG:Debug>:Py_DEBUG>")
     ENDIF()
 
-    FILE(
-        COPY "src/configuration/tests/vegastrike.config"
-        DESTINATION ${CMAKE_BINARY_DIR}/test_assets
+    # 1. Map each source file to its final destination name
+    SET(ASSET_MAPPING
+            "${PROJECT_SOURCE_DIR}/engine/src/configuration/tests/python_tests.py" "${CMAKE_BINARY_DIR}/test_assets/python_tests.py"
+            "${PROJECT_SOURCE_DIR}/engine/src/configuration/tests/vegastrike.config" "${CMAKE_BINARY_DIR}/test_assets/vegastrike.config"
+            "${PROJECT_SOURCE_DIR}/engine/src/cmd/tests/units.json"               "${CMAKE_BINARY_DIR}/test_assets/units.json"
     )
 
-    FILE(
-        COPY "src/cmd/tests/units.json"
-        DESTINATION ${CMAKE_BINARY_DIR}/test_assets
-    )
+    # 2. Copy the files during the CMake configuration phase
+    WHILE(ASSET_MAPPING)
+        # Pop the first source and destination from the list pairs
+        LIST(POP_FRONT ASSET_MAPPING src_file dest_file)
 
-    FILE(
-        COPY "src/configuration/tests/python_tests.py"
-        DESTINATION ${CMAKE_BINARY_DIR}/test_assets
-    )
+        CONFIGURE_FILE("${src_file}" "${dest_file}" COPYONLY)
+
+        # 3. Tie to the test target to ensure ctest updates the files if they change before execution
+        IF(TARGET Vega_Strike_tests)
+            GET_FILENAME_COMPONENT(filename "${src_file}" NAME)
+            ADD_CUSTOM_COMMAND(
+                    TARGET Vega_Strike_tests POST_BUILD
+                    COMMAND ${CMAKE_COMMAND} -E copy "${src_file}" "${dest_file}"
+                    COMMENT "Syncing test asset: ${filename}"
+            )
+        ENDIF()
+    ENDWHILE()
 
     INCLUDE(GoogleTest)
     gtest_discover_tests(${TEST_NAME} PROPERTIES DISCOVERY_TIMEOUT 30)
