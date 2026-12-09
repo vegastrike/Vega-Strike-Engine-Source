@@ -27,19 +27,21 @@
  */
 
 
-#include "root_generic/lin_time.h" // GetElapsedTime
-#include "cmd/unit_generic.h"
-#include "cmd/unit_util.h"
-#include "gfx_generic/mesh.h"
-#include "src/gfxlib.h"
-#include "viewarea.h"
 #include "sphere_display.h"
-#include "src/physics.h"
-#include "root_generic/configxml.h"
 
 #include <algorithm>
 #include <cmath>
 #include <map>
+
+#include "cmd/unit_generic.h"
+#include "cmd/unit_util.h"
+#include "gfx_generic/mesh.h"
+#include "root_generic/configxml.h"
+#include "root_generic/lin_time.h"  // GetElapsedTime
+#include "root_generic/vega_profile.h"
+#include "src/gfxlib.h"
+#include "src/physics.h"
+#include "viewarea.h"
 
 #define TRACK_SIZE 2.0
 #define CLOUD_POINT_SIZE 1.5
@@ -188,6 +190,8 @@ void SphereDisplay::Draw(const Sensor &sensor,
 
     radarTime += GetElapsedTime();
 
+    START_PROFILE(sphere_display_draw);
+
     impl->clear();
 
     leftRadar.SetSprite(frontSprite);
@@ -250,6 +254,7 @@ void SphereDisplay::Draw(const Sensor &sensor,
     GFXPointSize(1);
     GFXDisable(DEPTHTEST);
     GFXDisable(DEPTHWRITE);
+    END_PROFILE(sphere_display_draw);
 }
 
 void SphereDisplay::DrawTrack(const Sensor &sensor,

@@ -284,11 +284,15 @@ void Collision::collide(Unit *unit1,
     // Try "auto jump" if either unit is a jump point
     if (unit1->isJumppoint()) {
         VS_LOG(debug, "unit1->jumpReactToCollision(unit2) being called");
+        START_PROFILE(unit1_jump_react_to_collision_unit2);
         unit1->jumpReactToCollision(unit2);
+        END_PROFILE(unit1_jump_react_to_collision_unit2);
         return;
     } else if (unit2->isJumppoint()) {
         VS_LOG(debug, "unit2->jumpReactToCollision(unit1) being called");
+        START_PROFILE(unit2_jump_react_to_collision_unit1);
         unit2->jumpReactToCollision(unit1);
+        END_PROFILE(unit2_jump_react_to_collision_unit1);
         return;
     }
 
