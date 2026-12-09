@@ -46,6 +46,6 @@ void VegaTest::PerformanceTestHarness(const std::string test_description, volati
     VS_LOG_AND_FLUSH(
             important_info,
             (boost::format("Finished %1% performance test. Took %2% microseconds (%3% seconds) for %4% iterations") %
-             test_description % duration_in_seconds.count() % duration_in_microseconds.count() % kIterations));
+             test_description % duration_in_microseconds.count() % duration_in_seconds.count() % kIterations));
 }
 }  // namespace vega_test
