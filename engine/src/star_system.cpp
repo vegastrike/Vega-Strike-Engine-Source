@@ -1043,6 +1043,7 @@ extern float getTimeCompression();
 void ExecuteDirector() {
     unsigned int curcockpit = _Universe->CurrentCockpit();
     {
+        START_CUMULATIVE_PROFILE(director_loop);
         for (unsigned int i = 0; i < active_missions.size(); ++i) {
             if (active_missions[i]) {
                 _Universe->SetActiveCockpit(active_missions[i]->player_num);
@@ -1051,18 +1052,24 @@ void ExecuteDirector() {
                     _Universe->pushActiveStarSystem(ss);
                 }
                 mission = active_missions[i];
+                START_CUMULATIVE_PROFILE_SEGMENT(director_loop);
                 active_missions[i]->DirectorLoop();
+                END_CUMULATIVE_PROFILE_SEGMENT(director_loop);
                 if (ss) {
                     _Universe->popActiveStarSystem();
                 }
             }
         }
+        END_CUMULATIVE_PROFILE(director_loop);
     }
     _Universe->SetActiveCockpit(curcockpit);
     mission = active_missions[0];
+    START_PROFILE(process_delayed_missions);
     processDelayedMissions();
+    END_PROFILE(process_delayed_missions);
 
     {
+        START_PROFILE(erase_missions);
         for (unsigned int i = 1; i < active_missions.size();) {
             if (active_missions[i]) {
                 if (active_missions[i]->runtime.pymissions) {
@@ -1079,6 +1086,7 @@ void ExecuteDirector() {
                 active_missions.Get()->erase(active_missions.Get()->begin() + i);
             }
         }
+        END_PROFILE(erase_missions);
     }
 }
 
@@ -1145,6 +1153,12 @@ void StarSystem::Update(float priority, bool executeDirector) {
         }
 
         START_CUMULATIVE_PROFILE(mission_simulation_stage);
+        START_CUMULATIVE_PROFILE(terrain_collide);
+        START_CUMULATIVE_PROFILE(update_animated_texture);
+        START_CUMULATIVE_PROFILE(process_delete_queue);
+        START_CUMULATIVE_PROFILE(execute_director);
+        START_CUMULATIVE_PROFILE(refresh_sounds);
+        START_CUMULATIVE_PROFILE(active_missions_briefing_update);
         START_CUMULATIVE_PROFILE(process_unit_stage);
         START_CUMULATIVE_PROFILE(update_units_physics);
         START_CUMULATIVE_PROFILE(update_missiles);
@@ -1157,25 +1171,37 @@ void StarSystem::Update(float priority, bool executeDirector) {
             VS_LOG(trace, "void StarSystem::Update( float priority, bool executeDirector ): Chewing up a sim atom");
             if (current_stage == MISSION_SIMULATION) {
                 START_CUMULATIVE_PROFILE_SEGMENT(mission_simulation_stage);
+                START_CUMULATIVE_PROFILE_SEGMENT(terrain_collide);
                 TerrainCollide();
+                END_CUMULATIVE_PROFILE_SEGMENT(terrain_collide);
+                START_CUMULATIVE_PROFILE_SEGMENT(update_animated_texture);
                 UpdateAnimatedTexture();
+                END_CUMULATIVE_PROFILE_SEGMENT(update_animated_texture);
+                START_CUMULATIVE_PROFILE_SEGMENT(process_delete_queue);
                 Unit::ProcessDeleteQueue();
+                END_CUMULATIVE_PROFILE_SEGMENT(process_delete_queue);
+                START_CUMULATIVE_PROFILE_SEGMENT(execute_director);
                 if ((run_only_player_starsystem
                         && _Universe->getActiveStarSystem(0) == this) || !run_only_player_starsystem) {
                     if (executeDirector) {
                         ExecuteDirector();
                     }
                 }
+                END_CUMULATIVE_PROFILE_SEGMENT(execute_director);
+                START_CUMULATIVE_PROFILE_SEGMENT(refresh_sounds);
                 static int dothis = 0;
                 if (this == _Universe->getActiveStarSystem(0)) {
                     if ((++dothis) % 2 == 0) {
                         AUDRefreshSounds();
                     }
                 }
+                END_CUMULATIVE_PROFILE_SEGMENT(refresh_sounds);
+                START_CUMULATIVE_PROFILE_SEGMENT(active_missions_briefing_update);
                 for (unsigned int i = 0; i < active_missions.size(); ++i) {
                     //waste of frakkin time
                     active_missions[i]->BriefingUpdate();
                 }
+                END_CUMULATIVE_PROFILE_SEGMENT(active_missions_briefing_update);
                 END_CUMULATIVE_PROFILE_SEGMENT(mission_simulation_stage);
                 current_stage = PROCESS_UNIT;
             } else if (current_stage == PROCESS_UNIT) {
@@ -1201,12 +1227,18 @@ void StarSystem::Update(float priority, bool executeDirector) {
             time -= simulation_atom_var;
         }
 
+        END_CUMULATIVE_PROFILE(terrain_collide);
+        END_CUMULATIVE_PROFILE(update_animated_texture);
+        END_CUMULATIVE_PROFILE(process_delete_queue);
+        END_CUMULATIVE_PROFILE(execute_director);
+        END_CUMULATIVE_PROFILE(refresh_sounds);
+        END_CUMULATIVE_PROFILE(active_missions_briefing_update);
         END_CUMULATIVE_PROFILE(mission_simulation_stage);
-        END_CUMULATIVE_PROFILE(process_unit_stage);
         END_CUMULATIVE_PROFILE(update_units_physics);
         END_CUMULATIVE_PROFILE(update_missiles);
         END_CUMULATIVE_PROFILE(collide_table_update);
         END_CUMULATIVE_PROFILE(update_camera_sounds);
+        END_CUMULATIVE_PROFILE(process_unit_stage);
 
         START_PROFILE(cycle_through_players);
         unsigned int i = _Universe->CurrentCockpit();
