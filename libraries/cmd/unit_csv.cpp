@@ -505,10 +505,10 @@ static void ImportCargo(Unit *thus, const string &imports) {
     START_CUMULATIVE_PROFILE(import_each_element);
     START_CUMULATIVE_PROFILE(calculations);
     START_CUMULATIVE_PROFILE(import_part_list);
-    for (const std::string& elem : import_elements) {
+    for (const std::string &elem : import_elements) {
         START_CUMULATIVE_PROFILE_SEGMENT(import_each_element);
         if (elem.size() < 3) {
-            continue;            // skip empty or dummy
+            continue;  // skip empty or dummy
         }
 
         START_CUMULATIVE_PROFILE_SEGMENT(calculations);
@@ -519,11 +519,11 @@ static void ImportCargo(Unit *thus, const string &imports) {
             continue;
         }
 
-        std::string filename = fields[0];
-        double price = fields.size() > 1 ? atof(fields[1].c_str()) : 1;
-        double pricestddev = fields.size() > 2 ? atof(fields[2].c_str()) : 0;
-        double quant = fields.size() > 3 ? atof(fields[3].c_str()) : 1;
-        double quantstddev = fields.size() > 4 ? atof(fields[4].c_str()) : 0;
+        std::string filename    = fields[0];
+        double      price       = fields.size() > 1 ? atof(fields[1].c_str()) : 1;
+        double      pricestddev = fields.size() > 2 ? atof(fields[2].c_str()) : 0;
+        double      quant       = fields.size() > 3 ? atof(fields[3].c_str()) : 1;
+        double      quantstddev = fields.size() > 4 ? atof(fields[4].c_str()) : 0;
         END_CUMULATIVE_PROFILE_SEGMENT(calculations);
 
         START_CUMULATIVE_PROFILE_SEGMENT(import_part_list);
@@ -714,7 +714,7 @@ void Unit::LoadRow(std::string unit_identifier, string modification, bool saved_
     upgrade_space.Load(unit_key);
 
     std::string cargo_import_string = UnitCSVFactory::GetVariable(unit_key, "Cargo_Import", std::string());
-    ImportCargo(this, cargo_import_string);     //if this changes change planet_generic.cpp
+    ImportCargo(this, cargo_import_string);     //if this changes, change planet_generic.cpp
 
     std::string cargo_string = UnitCSVFactory::GetVariable(unit_key, "Cargo", std::string());
     AddCarg(this, cargo_string);
