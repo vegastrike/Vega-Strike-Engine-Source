@@ -714,6 +714,7 @@ void Unit::LoadRow(std::string unit_identifier, string modification, bool saved_
     upgrade_space.Load(unit_key);
 
     std::string cargo_import_string = UnitCSVFactory::GetVariable(unit_key, "Cargo_Import", std::string());
+    VS_LOG(trace, (boost::format("%1%: cargo_import_string: '%2%'") % __FUNCTION__ % cargo_import_string));
     ImportCargo(this, cargo_import_string);     //if this changes, change planet_generic.cpp
 
     std::string cargo_string = UnitCSVFactory::GetVariable(unit_key, "Cargo", std::string());
