@@ -38,8 +38,9 @@
 
 #include <typeinfo>
 // #include <boost/log/trivial.hpp>
-#include "src/vega_cast_utils.h"
 #include "cmd/planet.h"
+#include "root_generic/vega_profile.h"
+#include "src/vega_cast_utils.h"
 #include "src/vs_logging.h"
 
 // TODO: convert all float to double and all Vector to QVector.
