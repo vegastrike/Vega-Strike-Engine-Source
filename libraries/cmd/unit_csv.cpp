@@ -515,19 +515,19 @@ static void ImportCargo(Unit *thus, const string &imports) {
         std::vector<std::string> fields;
         boost::split(fields, elem, boost::is_any_of(";"));
 
-        if (fields.size() < 1) {
+        if (fields.empty()) {
             continue;
         }
 
-        std::string filename    = fields[0];
-        double      price       = fields.size() > 1 ? atof(fields[1].c_str()) : 1;
-        double      pricestddev = fields.size() > 2 ? atof(fields[2].c_str()) : 0;
-        double      quant       = fields.size() > 3 ? atof(fields[3].c_str()) : 1;
-        double      quantstddev = fields.size() > 4 ? atof(fields[4].c_str()) : 0;
+        std::string const filename               = fields[0];
+        double const      price                  = fields.size() > 1 ? locale_aware_stod(fields[1], 1.0) : 1.0;
+        double const      price_std_deviation    = fields.size() > 2 ? locale_aware_stod(fields[2], 0.0) : 0.0;
+        double const      quant                  = fields.size() > 3 ? locale_aware_stod(fields[3], 1.0) : 1.0;
+        double const      quantity_std_deviation = fields.size() > 4 ? locale_aware_stod(fields[4], 0.0) : 0.0;
         END_CUMULATIVE_PROFILE_SEGMENT(calculations);
 
         START_CUMULATIVE_PROFILE_SEGMENT(import_part_list);
-        thus->ImportPartList(filename, price, pricestddev, quant, quantstddev);
+        thus->ImportPartList(filename, price, price_std_deviation, quant, quantity_std_deviation);
         END_CUMULATIVE_PROFILE_SEGMENT(import_part_list);
         END_CUMULATIVE_PROFILE_SEGMENT(import_each_element);
     }

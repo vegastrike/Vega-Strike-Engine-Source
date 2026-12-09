@@ -3104,9 +3104,14 @@ bool myless(const Cargo &a, const Cargo &b) {
     return a < b;
 }
 
-
 void Unit::ImportPartList(const std::string &category, const float price, const float price_deviation,
                           const float quantity, const float quantity_deviation) {
+    ImportPartList(category, static_cast<double>(price), static_cast<double>(price_deviation),
+                   static_cast<double>(quantity), static_cast<double>(quantity_deviation));
+}
+
+void Unit::ImportPartList(const std::string &category, const double price, const double price_deviation,
+                          const double quantity, const double quantity_deviation) {
     START_PROFILE(ImportPartList);
     START_PROFILE(mpl_get_category_manifest);
     const Manifest category_manifest = Manifest::MPL().GetCategoryManifest(category);
@@ -3118,19 +3123,14 @@ void Unit::ImportPartList(const std::string &category, const float price, const 
     START_PROFILE(find_min_and_max_cargo_prices);
     // Find the minimum and maximum prices in the cargo list
     // We start with extreme values but at the end, min < max
-    float min_cargo_price = FLT_MAX;
-    float max_cargo_price = 0.0f;
+    double min_cargo_price = std::numeric_limits<double>::max();
+    double max_cargo_price = 0.0;
     for (const Cargo &cargo : cargo_list) {
-        const float price1 = cargo.GetPrice();
-        if (price1 < min_cargo_price) {
-            min_cargo_price = price1;
-        }
-        if (price1 > max_cargo_price) {
-            max_cargo_price = price1;
-        }
+        const double price1 = cargo.GetPrice();
+        min_cargo_price     = std::min(price1, min_cargo_price);
+        max_cargo_price     = std::max(price1, max_cargo_price);
     }
     END_PROFILE(find_min_and_max_cargo_prices);
-
 
     START_CUMULATIVE_PROFILE(for_cargo_in_cargo_list);
     START_CUMULATIVE_PROFILE(init_cargo1);
@@ -3140,18 +3140,18 @@ void Unit::ImportPartList(const std::string &category, const float price, const 
     for (const Cargo &cargo : cargo_list) {
         START_CUMULATIVE_PROFILE_SEGMENT(for_cargo_in_cargo_list);
         START_CUMULATIVE_PROFILE_SEGMENT(init_cargo1);
-        Cargo       cargo1         = cargo;  // Copy the cargo item
-        const float average_weight = fabs(configuration().cargo.price_recenter_factor_flt);
-        cargo1.SetQuantity(float_to_int(quantity - quantity_deviation));
-        const float base_price = cargo1.GetPrice();
+        Cargo        cargo1         = cargo;  // Copy the cargo item
+        const double average_weight = fabs(configuration().cargo.price_recenter_factor_dbl);
+        cargo1.SetQuantity(double_to_int(quantity - quantity_deviation));
+        const double base_price = cargo1.GetPrice();
         cargo1.SetPrice(cargo1.GetPrice() * (price - price_deviation));
         END_CUMULATIVE_PROFILE_SEGMENT(init_cargo1);
 
         // stupid way
         START_CUMULATIVE_PROFILE_SEGMENT(randomize_qty_and_price);
         cargo1.SetQuantity(cargo1.GetQuantity() +
-                           float_to_int((quantity_deviation * 2 + 1) * VegaRandom::Instance().GenRandReal2()));
-        cargo1.SetPrice(cargo1.GetPrice() + price_deviation * 2.0 * VegaRandom::Instance().RandomDouble());
+                           double_to_int(((quantity_deviation * 2) + 1) * VegaRandom::Instance().GenRandReal2()));
+        cargo1.SetPrice(cargo1.GetPrice() + (price_deviation * 2.0 * VegaRandom::Instance().RandomDouble()));
         cargo1.SetPrice(fabs(cargo1.GetPrice()));
         cargo1.SetPrice((cargo1.GetPrice() + (base_price * average_weight)) / (average_weight + 1));
         END_CUMULATIVE_PROFILE_SEGMENT(randomize_qty_and_price);
@@ -3161,22 +3161,22 @@ void Unit::ImportPartList(const std::string &category, const float price, const 
         // quantity more than zero
         else if (max_cargo_price > min_cargo_price + .01) {
             START_CUMULATIVE_PROFILE_SEGMENT(qty_more_than_zero);
-            float       renorm_price         = (base_price - min_cargo_price) / (max_cargo_price - min_cargo_price);
-            const float max_price_quant_adj  = configuration().cargo.max_price_quant_adj_flt;
-            const float min_price_quant_adj  = configuration().cargo.min_price_quant_adj_flt;
-            const float powah                = configuration().cargo.price_quant_adj_power_flt;
-            renorm_price                     = std::pow(renorm_price, powah);
-            renorm_price                    *= (max_price_quant_adj - min_price_quant_adj);
-            renorm_price                    += 1;
+            double       renorm_price         = (base_price - min_cargo_price) / (max_cargo_price - min_cargo_price);
+            const double max_price_quant_adj  = configuration().cargo.max_price_quant_adj_dbl;
+            const double min_price_quant_adj  = configuration().cargo.min_price_quant_adj_dbl;
+            const double powah                = configuration().cargo.price_quant_adj_power_dbl;
+            renorm_price                      = std::pow(renorm_price, powah);
+            renorm_price                     *= (max_price_quant_adj - min_price_quant_adj);
+            renorm_price                     += 1;
             if (renorm_price > .001) {
-                cargo1.SetQuantity(cargo1.GetQuantity() / float_to_int(renorm_price));
+                cargo1.SetQuantity(cargo1.GetQuantity() / double_to_int(renorm_price));
                 if (cargo1.GetQuantity() < 1) {
                     cargo1.SetQuantity(1);
                 }
             }
             END_CUMULATIVE_PROFILE_SEGMENT(qty_more_than_zero);
         }
-        const float min_price = configuration().cargo.min_cargo_price_flt;
+        const double min_price = configuration().cargo.min_cargo_price_dbl;
         if (cargo1.GetPrice() < min_price) {
             cargo1.SetPrice(min_price);
         }
