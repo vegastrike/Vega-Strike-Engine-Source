@@ -30,7 +30,9 @@
 #ifndef VEGA_STRIKE_LIBRARIES_ROOT_GENERIC_VEGA_PROFILE_H
 #define VEGA_STRIKE_LIBRARIES_ROOT_GENERIC_VEGA_PROFILE_H
 
+#include "src/vs_logging.h"
 #include <chrono>
+#include <boost/format.hpp>
 
 #ifdef LOG_TIME_TAKEN_DETAILS
 #    define START_PROFILE(operation) const auto operation##_start_time = std::chrono::steady_clock::now()
