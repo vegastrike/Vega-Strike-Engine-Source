@@ -66,6 +66,11 @@ void DrawTextPlane(TextPlane &plane, const std::string &text, bool transparent) 
     float off_y = 0.0f;
     plane.layoutOffset(off_x, off_y);
 
+    // The plane's "size" is not a size: as in the pre-ImGui TextPlane, it is the
+    // right/bottom edge of the box in normalised screen co-ordinates (Base.TextBox
+    // callers pass x + w, y - h). Wrap against the box's actual width.
+    const float box_w = size_w - pos_x;
+
     float anchor_x = 0.0f;
     float anchor_y = 0.0f;
     float wrap_px = 0.0f;
@@ -77,12 +82,12 @@ void DrawTextPlane(TextPlane &plane, const std::string &text, bool transparent) 
         // Wrap in display space, as the legacy TextPlane did (normToPixelW with no
         // resolution): the text is drawn at a display-space font size, so wrapping
         // against the base resolution would squeeze it into far too many lines.
-        wrap_px = Coordinates::normToPixelW(size_w) * 1.05f;
+        wrap_px = Coordinates::normToPixelW(box_w) * 1.05f;
     } else {
         const std::pair<int, int> native = CalculateAbsoluteXY(pos_x, pos_y);
         anchor_x = static_cast<float>(native.first);
         anchor_y = static_cast<float>(native.second);
-        wrap_px = Coordinates::normToPixelW(size_w) * 1.05f;
+        wrap_px = Coordinates::normToPixelW(box_w) * 1.05f;
     }
 
     // The engine draws all text at the user-set Text Height.
