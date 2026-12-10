@@ -96,7 +96,8 @@ fi
 # Install the stuff we know needs to get installed all the time
 brew install \
     gcc \
-    python3 \
+    python3@3.14 \
+    python3@3.15 \
     boost-python3 \
     jpeg \
     libpng \
@@ -130,7 +131,7 @@ brew install openal-soft freealut
 
 HOMEBREW_PREFIX="$(brew --prefix)"
 HOMEBREW_BIN="${HOMEBREW_PREFIX}/bin"
-HOMEBREW_PYTHON_BIN="$(brew --prefix python)/libexec/bin"
+HOMEBREW_PYTHON_BIN="$(brew --prefix python3@${BUILD_WITH_PYTHON_VERSION})/libexec/bin"
 
 # NOTE: we do not support builds on MacOS ARM right now as there are some linker errors.
 #   Any help in making those work would be appreciated.
@@ -143,7 +144,7 @@ echo "      Homebrew Python Bin: ${HOMEBREW_PYTHON_BIN}"
 # Homebrew tooling needs to come first in the path search
 export PATH=${HOMEBREW_BIN}:${HOMEBREW_PYTHON_BIN}:${PATH}
 
-HOMEBREW_PYTHON_VERSION=$("${HOMEBREW_BIN}"/python${BUILD_WITH_PYTHON_VERSION} -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')")
+HOMEBREW_PYTHON_VERSION=$("${HOMEBREW_PYTHON_BIN}"/python${BUILD_WITH_PYTHON_VERSION} -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')")
 echo "  Detected Python Version: ${HOMEBREW_PYTHON_VERSION}"
 
 # Ensure it uses the correct Python version
