@@ -76,7 +76,7 @@ jobs:
           USE_GTEST: 1
           INSTALL_SDL3: 0
           INSTALL_SDL3_IMAGE: 0
-        run: script/bootstrap-mac.sh
+        run: script/bootstrap-mac.sh 1
 
       # Note: it might be good to use a step to detect where OpenAL-Soft is
       # installed and set it to a GHA variable that can be consumed below
