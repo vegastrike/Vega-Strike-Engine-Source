@@ -25,6 +25,7 @@
  * along with Vega Strike.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+
 #include <gtest/gtest.h>
 #include <map>
 
@@ -35,6 +36,50 @@
 #include "cmd/unit_csv_factory.h"
 
 static const std::string kUpgradesSuffix = "__upgrades";
+
+static const std::string shield_key = "shield_test__upgrades";
+
+static std::map<std::string, std::string> shield_map = {
+    { "Name", "Shield"},
+    { "shield", "100"},
+    { "shield_facets", "4"},
+    { "Shield_Recharge", "10"}
+};
+
+// Repairing a damaged shield restores every facet and the regeneration
+TEST(Shield, RepairDamaged) {
+    UnitCSVFactory::LoadUnit(shield_key, shield_map);
+
+    Shield shield(nullptr, nullptr, nullptr);
+    shield.Load(shield_key);
+    EXPECT_EQ(shield.TotalMaxLayerValue(), 400.0);
+
+    shield.DamageByPercent(0.5);
+    EXPECT_TRUE(shield.Damaged());
+
+    shield.Repair();
+    EXPECT_EQ(shield.TotalLayerValue(), 400.0);
+    EXPECT_FALSE(shield.Damaged());
+    EXPECT_EQ(shield.PercentOperational(), 1.0);
+}
+
+// Damage over 95% destroys the facets and the regeneration; repair replaces
+// them, so the shield comes back fully working
+TEST(Shield, RepairDestroyed) {
+    UnitCSVFactory::LoadUnit(shield_key, shield_map);
+
+    Shield shield(nullptr, nullptr, nullptr);
+    shield.Load(shield_key);
+
+    shield.DamageByPercent(0.96);
+    EXPECT_EQ(shield.TotalLayerValue(), 0.0);
+    EXPECT_TRUE(shield.Damaged());
+
+    shield.Repair();
+    EXPECT_EQ(shield.TotalLayerValue(), 400.0);
+    EXPECT_FALSE(shield.Damaged());
+    EXPECT_EQ(shield.PercentOperational(), 1.0);
+}
 
 TEST(Shield, LoadSingleValue) {
     std::map<std::string, std::string> shield_data = {
