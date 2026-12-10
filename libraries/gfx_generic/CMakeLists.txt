@@ -29,6 +29,7 @@ MESSAGE(STATUS "PROCESSING DIRECTORY: ${CMAKE_CURRENT_SOURCE_DIR}")
 
 ADD_LIBRARY(vegastrike_gfx_generic STATIC
         texture_manager.cpp
+        texture_manager_load.cpp
         texture_manager.h
         boltdrawmanager.cpp
         boltdrawmanager.h
@@ -81,3 +82,33 @@ TARGET_INCLUDE_DIRECTORIES(vegastrike_gfx_generic PRIVATE
         ${Vega_Strike_BINARY_DIR}/engine
         ${Vega_Strike_BINARY_DIR}/engine/src
 )
+
+IF (USE_GTEST)
+    SET(TEST_NAME ${PROJECT_NAME}_gfx_generic_tests)
+    ADD_EXECUTABLE(
+        ${TEST_NAME}
+        tests/texture_manager_tests.cpp
+    )
+    TARGET_INCLUDE_DIRECTORIES(${TEST_NAME} SYSTEM PRIVATE ${TST_INCLUDES})
+    TARGET_INCLUDE_DIRECTORIES(${TEST_NAME} PRIVATE
+        ${Vega_Strike_SOURCE_DIR}
+        ${Vega_Strike_SOURCE_DIR}/engine
+        ${Vega_Strike_SOURCE_DIR}/engine/src
+        ${Vega_Strike_SOURCE_DIR}/libraries
+        ${Vega_Strike_BINARY_DIR}
+        ${Vega_Strike_BINARY_DIR}/src
+        ${Vega_Strike_BINARY_DIR}/engine
+        ${Vega_Strike_BINARY_DIR}/engine/src
+    )
+    SET_TARGET_PROPERTIES(${TEST_NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${Vega_Strike_BINARY_DIR}/)
+
+    SET_PROPERTY(TARGET ${TEST_NAME} PROPERTY POSITION_INDEPENDENT_CODE TRUE)
+    TARGET_LINK_LIBRARIES(
+        ${TEST_NAME}
+        gtest_main
+        vegastrike_gfx_generic
+    )
+
+    INCLUDE(GoogleTest)
+    gtest_discover_tests(${TEST_NAME} PROPERTIES DISCOVERY_TIMEOUT 30)
+ENDIF (USE_GTEST)
