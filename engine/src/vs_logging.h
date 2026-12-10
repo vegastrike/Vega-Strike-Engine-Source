@@ -55,17 +55,17 @@ enum vega_log_level {
     warning,
     serious_warning,
     error,
-    fatal
+    fatal,
 };
 
 BOOST_LOG_GLOBAL_LOGGER(my_logger, boost::log::sources::severity_logger_mt<VegaStrikeLogging::vega_log_level>)
 
 BOOST_LOG_ATTRIBUTE_KEYWORD(severity, "Severity", vega_log_level)
 
-typedef boost::log::sinks::text_ostream_backend ConsoleLogBackEnd;
-typedef boost::log::sinks::text_file_backend FileLogBackEnd;
-typedef boost::log::sinks::synchronous_sink<ConsoleLogBackEnd> ConsoleLogSink;
-typedef boost::log::sinks::synchronous_sink<FileLogBackEnd>    FileLogSink;
+using ConsoleLogBackEnd = boost::log::sinks::text_ostream_backend;
+using FileLogBackEnd    = boost::log::sinks::text_file_backend;
+using ConsoleLogSink    = boost::log::sinks::synchronous_sink<ConsoleLogBackEnd>;
+using FileLogSink       = boost::log::sinks::synchronous_sink<FileLogBackEnd>;
 
 #define VS_LOG(log_level, log_message)                                                                                                          \
     do {                                                                                                                                        \
@@ -93,23 +93,23 @@ private:
     VegaStrikeLogger();
     ~VegaStrikeLogger();
 public:
-    static VegaStrikeLogger& instance() {
+    static VegaStrikeLogger& instance() noexcept {
         static VegaStrikeLogger logger_instance;
         return logger_instance;
     }
 
     void InitLoggingPart2(const uint8_t debug_level, const boost::filesystem::path &vega_strike_home_dir);
-    void FlushLogs();
-    void FlushLogsProgramExiting();
-    void Log(const vega_log_level level, const std::string& message);
-    void Log(const vega_log_level level, const char * message);
-    void Log(const vega_log_level level, const boost::basic_format<char>& message);
-    void LogAndFlush(const vega_log_level level, const std::string& message);
-    void LogFlushExit(const vega_log_level level, const std::string& message, const int exit_code);
-    void LogAndFlush(const vega_log_level level, const char * message);
-    void LogFlushExit(const vega_log_level level, const char* message, const int exit_code);
-    void LogAndFlush(const vega_log_level level, const boost::basic_format<char>& message);
-    void LogFlushExit(const vega_log_level level, const boost::basic_format<char>& message, const int exit_code);
+    void FlushLogs() const noexcept;
+    void FlushLogsProgramExiting() const noexcept;
+    void Log(const vega_log_level level, const std::string& message) const noexcept;
+    void Log(const vega_log_level level, const char * message) const noexcept;
+    void Log(const vega_log_level level, const boost::basic_format<char>& message) const noexcept;
+    void LogAndFlush(const vega_log_level level, const std::string& message) const noexcept;
+    void LogFlushExit(const vega_log_level level, const std::string& message, const int exit_code) const noexcept;
+    void LogAndFlush(const vega_log_level level, const char * message) const noexcept;
+    void LogFlushExit(const vega_log_level level, const char* message, const int exit_code) const noexcept;
+    void LogAndFlush(const vega_log_level level, const boost::basic_format<char>& message) const noexcept;
+    void LogFlushExit(const vega_log_level level, const boost::basic_format<char>& message, const int exit_code) const noexcept;
 
     VegaStrikeLogger(const VegaStrikeLogger &) = delete;
     VegaStrikeLogger& operator = (const VegaStrikeLogger&) = delete;

@@ -206,7 +206,8 @@ ADD_LINK_OPTIONS("$<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>,$<CXX_C
 
 # Now the source files are listed starting here!
 SET(LIBVS_LOGGING
-    src/vs_logging.cpp
+        src/vs_logging.h
+        src/vs_logging.cpp
 )
 
 SET(LIBCONFIG
@@ -522,9 +523,6 @@ ADD_LIBRARY(vegastrike_python SHARED
 )
 # Enable PIE for this library in a cross-platform-compatible way
 set_property(TARGET vegastrike_python PROPERTY POSITION_INDEPENDENT_CODE TRUE)
-SET_PROPERTY(TARGET vegastrike_python PROPERTY CXX_STANDARD 14)
-SET_PROPERTY(TARGET vegastrike_python PROPERTY CXX_STANDARD_REQUIRED TRUE)
-SET_PROPERTY(TARGET vegastrike_python PROPERTY CXX_EXTENSIONS ON)
 TARGET_INCLUDE_DIRECTORIES(vegastrike_python SYSTEM PRIVATE ${VSE_TST_INCLUDES})
 
 
@@ -553,10 +551,6 @@ ADD_LIBRARY(vegastrike-engine_com OBJECT
     ${LIBSCRIPT_SOURCES}
 )
 
-#TARGET_COMPILE_FEATURES(vegastrike-engine_com PUBLIC cxx_std_11)
-SET_PROPERTY(TARGET vegastrike-engine_com PROPERTY CXX_STANDARD 14)
-SET_PROPERTY(TARGET vegastrike-engine_com PROPERTY CXX_STANDARD_REQUIRED TRUE)
-SET_PROPERTY(TARGET vegastrike-engine_com PROPERTY CXX_EXTENSIONS ON)
 SET_PROPERTY(TARGET vegastrike-engine_com PROPERTY POSITION_INDEPENDENT_CODE TRUE)
 
 TARGET_COMPILE_DEFINITIONS(vegastrike-engine_com PUBLIC "BOOST_ALL_DYN_LINK" "$<$<CONFIG:Debug>:BOOST_DEBUG_PYTHON>")
@@ -671,11 +665,6 @@ SET(VEGASTRIKE_SOURCES
 
 IF (NOT DISABLE_CLIENT)
     ADD_EXECUTABLE(vegastrike-engine WIN32 MACOSX_BUNDLE ${VEGASTRIKE_SOURCES})
-
-    #    TARGET_COMPILE_FEATURES(vegastrike-engine PUBLIC cxx_std_14)
-    SET_PROPERTY(TARGET vegastrike-engine PROPERTY CXX_STANDARD 14)
-    SET_PROPERTY(TARGET vegastrike-engine PROPERTY CXX_STANDARD_REQUIRED TRUE)
-    SET_PROPERTY(TARGET vegastrike-engine PROPERTY CXX_EXTENSIONS ON)
 
     TARGET_COMPILE_DEFINITIONS(vegastrike-engine PUBLIC "BOOST_ALL_DYN_LINK" "$<$<CONFIG:Debug>:BOOST_DEBUG_PYTHON>")
     IF (WIN32)
@@ -845,6 +834,10 @@ IF (USE_GTEST)
         src/components/tests/jump_drive_tests.cpp
         src/components/tests/utils_tests.cpp
         src/components/tests/operational_tests.cpp
+        src/gfx/tests/gfx_vertex_tests.cpp
+        src/tests/vega_test.cpp
+        src/tests/vega_test.h
+        src/tests/cast_performance_tests.cpp
     )
     TARGET_INCLUDE_DIRECTORIES(${TEST_NAME} SYSTEM PRIVATE ${VSE_TST_INCLUDES})
     TARGET_INCLUDE_DIRECTORIES(${TEST_NAME} PRIVATE
@@ -862,9 +855,6 @@ IF (USE_GTEST)
     )
     SET_TARGET_PROPERTIES(${TEST_NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${Vega_Strike_BINARY_DIR}/)
 
-    #TARGET_COMPILE_FEATURES(${TEST_NAME} PUBLIC cxx_std_11)
-    SET_PROPERTY(TARGET ${TEST_NAME} PROPERTY CXX_STANDARD 14)
-    SET_PROPERTY(TARGET ${TEST_NAME} PROPERTY CXX_STANDARD_REQUIRED TRUE)
     IF (NEED_LINKING_AGAINST_LIBM)
         TARGET_LINK_LIBRARIES(${TEST_NAME} m)
     ENDIF()
@@ -892,8 +882,6 @@ IF (USE_GTEST)
             ${Vega_Strike_BINARY_DIR}/engine/src
     )
     TARGET_COMPILE_DEFINITIONS(vegastrike-testing PUBLIC "BOOST_ALL_DYN_LINK" "$<$<CONFIG:Debug>:BOOST_DEBUG_PYTHON>")
-    SET_PROPERTY(TARGET vegastrike-testing PROPERTY CXX_STANDARD 14)
-    SET_PROPERTY(TARGET vegastrike-testing PROPERTY CXX_STANDARD_REQUIRED TRUE)
     SET_PROPERTY(TARGET vegastrike-testing PROPERTY POSITION_INDEPENDENT_CODE TRUE)
     IF (WIN32)
         TARGET_COMPILE_DEFINITIONS(vegastrike-testing PUBLIC BOOST_USE_WINAPI_VERSION=0x0A00)

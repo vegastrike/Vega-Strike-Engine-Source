@@ -48,7 +48,7 @@
 
 
 static bool isInside() {
-    if (BaseInterface::CurrentBase) {
+    if (BaseInterface::CurrentBase()) {
         return true;
     }
     return false;
@@ -310,4 +310,3 @@ int TextPlane::Draw(const string &newText, int offset, bool start_lower, bool fo
 
     return 1;
 }
-

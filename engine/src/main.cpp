@@ -242,6 +242,12 @@ bool isVista = false;
 
 Unit *TheTopLevelUnit;
 
+constexpr char kVersionMessage[] =
+        // (BenjamenMeyer) this will be `major.minor.patch+githash` once all is said and done
+        "Vega Strike Engine Version " VEGASTRIKE_VERSION_STR "\n"
+        "\n";
+static std::string kVersionMessageNoNewlines = "Vega Strike Engine Version " VEGASTRIKE_VERSION_STR;
+
 int main(int argc, char *argv[]) {
     // Change to program directory if not already
     // std::string program_as_called();
@@ -342,6 +348,8 @@ int main(int argc, char *argv[]) {
 
     VegaStrikeLogging::VegaStrikeLogger::instance().InitLoggingPart2(g_game.vsdebug, home_subdir_path);
 
+    VS_LOG(important_info, kVersionMessageNoNewlines);
+
     // can use the vegastrike config variable to read in the default mission
     if (configuration().network.force_client_connect) {
         ignore_network = false;
@@ -349,13 +357,13 @@ int main(int argc, char *argv[]) {
 
     // Override config with command line argument
     if (!mission_name.empty()) {
-        (configuration()).game_start.default_mission = mission_name;
+        configuration().game_start.default_mission = mission_name;
         VS_LOG(info, (boost::format("MISSION_NAME is empty using : %1%") % mission_name));
     }
 
-    int exitcode;
-    if ((exitcode = readCommandLineOptions(argc, argv)) >= 0) {
-        return exitcode;
+    int const exit_code = readCommandLineOptions(argc, argv);
+    if (exit_code >= 0) {
+        return exit_code;
     }
 
     //might overwrite the default mission with the command line
@@ -735,11 +743,6 @@ void bootstrap_main_loop() {
     ///Draw Texture
 }
 
-const char versionmessage[] =
-        // (BenjamenMeyer) this will be `major.minor.patch+githash` once all is said and done
-        "Vega Strike Engine Version " VEGASTRIKE_VERSION_STR "\n"
-        "\n";
-
 std::pair<std::string, std::string> ParseCommandLine(int argc, char **lpCmdLine) {
     std::string retstr;
     std::string mission_name;
@@ -798,7 +801,7 @@ std::pair<std::string, std::string> ParseCommandLine(int argc, char **lpCmdLine)
     }
 
     if (cmd_args.count("version")) {
-        std::cout << versionmessage << std::endl;
+        std::cout << kVersionMessage << std::endl;
         exit(0);
     }
 
