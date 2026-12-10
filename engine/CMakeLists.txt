@@ -249,6 +249,7 @@ SET(LIBGUI_SOURCES
     src/gui/glut_support.cpp
     src/gui/imgui_support.cpp
     src/gui/config_screen.cpp
+    src/gui/config_file_editor.cpp
     src/gui/config_screen.h
     src/gui/groupcontrol.cpp
     src/gui/guidefs.cpp
@@ -263,6 +264,7 @@ SET(LIBGUI_SOURCES
     src/gui/staticdisplay.cpp
     src/gui/text_area.cpp
     src/gui/textinputdisplay.cpp
+    src/gui/vega_text.cpp
     src/gui/window.cpp
     src/gui/windowcontroller.cpp
 )
@@ -706,6 +708,7 @@ IF (NOT DISABLE_CLIENT)
                           vegastrike_posh
                           vegastrike_imgui
                           vegastrike_gui
+                          vegastrike_vega_draw
                           vegastrike_cmd
                           vegastrike-OPcollide
     )
@@ -819,6 +822,7 @@ IF (USE_GTEST)
         src/components/tests/jump_drive_tests.cpp
         src/components/tests/utils_tests.cpp
         src/components/tests/operational_tests.cpp
+        src/components/tests/shield_tests.cpp
         src/components/tests/ship_functions_tests.cpp
         src/cmd/tests/unit_transfer_tests.cpp
         src/gfx/tests/ani_texture_tests.cpp

@@ -69,6 +69,7 @@
 #include "gldrv/mouse_cursor.h"
 
 #include "imgui/imgui.h"
+#include "gui/vega_text.h"
 #include "libraries/gui/gui.h"
 #include "backends/imgui_impl_sdl3.h"
 #include "backends/imgui_impl_opengl3.h"
@@ -422,7 +423,7 @@ void BaseInterface::Room::BaseShip::Draw(BaseInterface *base) {
                         24),
                 true);
 
-        (un)->DrawNow(final, FLT_MAX);
+        (un)->DrawNow(final, FLT_MAX, false);
         GFXDeleteLight(light);
         GFXDisable(DEPTHTEST);
         GFXDisable(DEPTHWRITE);
@@ -550,12 +551,12 @@ void BaseInterface::Room::Draw(BaseInterface *base) const {
                     text_marker.SetPos(text_pos_x, text_pos_y);
                     if (link->pythonfile != "#" && text_marker.GetText().find("XXX") != 0) {
                         GFXColor const tmpbg(text_marker.background_color);
-                        bool const automatte = (0 == tmpbg.a);
-                        if (automatte) {
+                        bool const transparent = (0 == tmpbg.a);
+                        if (transparent) {
                             GFXColor const temp_background_color( 0, 0, 0, base_text_background_alpha );
                             text_marker.background_color = static_cast<ImU32>(temp_background_color);
                         }
-                        text_marker.Draw(text_marker.GetText(), 0, true, false, automatte);
+                        text_marker.Draw(text_marker.GetText(), 0, true, false, transparent);
                         text_marker.background_color = static_cast<ImU32>(tmpbg);
                     }
                     GFXEnable(TEXTURE0);
@@ -616,12 +617,12 @@ void BaseInterface::Room::Draw(BaseInterface *base) const {
 
                     GFXDisable(TEXTURE0);
                     GFXColor const tmpbg(text_marker.background_color);
-                    bool const automatte = (0 == tmpbg.a);
-                    if (automatte) {
+                    bool const transparent = (0 == tmpbg.a);
+                    if (transparent) {
                         GFXColor const temp_background_color( 0, 0, 0, base_text_background_alpha );
                         text_marker.background_color = static_cast<ImU32>(temp_background_color);
                     }
-                    text_marker.Draw(text_marker.GetText(), 0, true, false, automatte);
+                    text_marker.Draw(text_marker.GetText(), 0, true, false, transparent);
                     text_marker.background_color = static_cast<ImU32>(tmpbg);
                     GFXEnable(TEXTURE0);
                 }
@@ -668,12 +669,12 @@ void BaseInterface::Room::BaseText::Draw(BaseInterface *base) {
     }
     const float base_text_background_alpha = configuration().graphics.bases.text_background_alpha_flt;
     GFXColor const tmpbg(text.background_color);
-    bool const automatte = (0 == tmpbg.a);
-    if (automatte) {
+    bool const transparent = (0 == tmpbg.a);
+    if (transparent) {
         GFXColor const temp_background_color( 0, 0, 0, base_text_background_alpha );
         text.background_color = static_cast<ImU32>(temp_background_color);
     }
-    if (!automatte && text.GetText().empty()) {
+    if (!transparent && text.GetText().empty()) {
         float posx;
         float posy;
         float wid;
@@ -692,7 +693,7 @@ void BaseInterface::Room::BaseText::Draw(BaseInterface *base) {
         GFXDraw(GFXQUAD, verts, 4);
         GFXColor4f(1, 1, 1, 1);
     } else {
-        text.Draw(text.GetText(), 0, true, false, automatte);
+        vega_text::DrawTextPlane(text, text.GetText(), transparent);
     }
     text.background_color= static_cast<ImU32>(tmpbg);
 }
@@ -1670,24 +1671,24 @@ void BaseInterface::Draw() {
 
     if (cur_text_.GetText().find("XXX") != 0) {
         GFXColor const tmpbg(cur_text_.background_color);
-        bool const automatte = (0 == tmpbg.a);
-        if (automatte) {
+        bool const transparent = (0 == tmpbg.a);
+        if (transparent) {
             GFXColor const temp_background_color( 0, 0, 0, base_text_background_alpha );
             cur_text_.background_color = static_cast<ImU32>(temp_background_color);
         }
-        cur_text_.Draw(cur_text_.GetText(), 0, true, false, automatte);
+        vega_text::DrawTextPlane(cur_text_, cur_text_.GetText(), transparent);
         cur_text_.background_color = static_cast<ImU32>(tmpbg);
     }
     other_text_.SetPos(-.99, 1);
 
     if (!other_text_.GetText().empty()) {
         GFXColor const tmpbg(other_text_.background_color);
-        bool const automatte = (0 == tmpbg.a);
-        if (automatte) {
+        bool const transparent = (0 == tmpbg.a);
+        if (transparent) {
             GFXColor const temp_background_color( 0, 0, 0, base_text_background_alpha );
             other_text_.background_color = static_cast<ImU32>(temp_background_color);
         }
-        other_text_.Draw(other_text_.GetText(), 0, true, false, automatte);
+        vega_text::DrawTextPlane(other_text_, other_text_.GetText(), transparent);
         other_text_.background_color= static_cast<ImU32>(tmpbg);
     }
     SetupViewport();
