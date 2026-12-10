@@ -27,19 +27,19 @@ jobs:
           - os: macOS-15-intel
             build-type: Debug
             preset-name: macos-pie-enabled-debug
-            python-version: 3.14
+            python-version: 3.15
           - os: macOS-15-intel
             build-type: RelWithDebInfo
             preset-name: macos-pie-enabled-RelWithDebInfo
-            python-version: 3.14
+            python-version: 3.15
           - os: macOS-26-intel
             build-type: Debug
             preset-name: macos-pie-enabled-debug
-            python-version: 3.14
+            python-version: 3.15
           - os: macOS-26-intel
             build-type: RelWithDebInfo
             preset-name: macos-pie-enabled-RelWithDebInfo
-            python-version: 3.14
+            python-version: 3.15
 
     steps:
       - name: Setup Python
@@ -64,6 +64,18 @@ jobs:
           submodules: false
 
       - name: Bootstrap MacOS
+        env:
+          COMPILER:   ${{ matrix.compiler }}
+          BUILD_WITH_PYTHON_VERSION: ${{ matrix.python-version }}
+          Python3_ROOT_DIR: ${{ steps.vega-py-setup.outputs.python-path }}
+          Python_ROOT_DIR: ${{ steps.vega-py-setup.outputs.python-path }}
+          pythonLocation: ${{ steps.vega-py-setup.outputs.python-path }}
+          PYTHONHOME: ""
+          PYTHONPATH: ""
+          INSTALL_GTEST: 1
+          USE_GTEST: 1
+          INSTALL_SDL3: 0
+          INSTALL_SDL3_IMAGE: 0
         run: script/bootstrap-mac.sh
 
       # Note: it might be good to use a step to detect where OpenAL-Soft is
@@ -71,6 +83,7 @@ jobs:
       - name: Build it
         env:
           COMPILER:   ${{ matrix.compiler }}
+          BUILD_WITH_PYTHON_VERSION: ${{ matrix.python-version }}
           Python3_ROOT_DIR: ${{ steps.vega-py-setup.outputs.python-path }}
           Python_ROOT_DIR: ${{ steps.vega-py-setup.outputs.python-path }}
           pythonLocation: ${{ steps.vega-py-setup.outputs.python-path }}
