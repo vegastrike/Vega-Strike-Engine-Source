@@ -110,8 +110,8 @@ static bool created_base = false;
 static int created_music = -1;
 
 void ModifyMouseSensitivity(int &x, int &y) {
-    // FIXME enabling this breaks mouse over events in the main menu, apparently
-    biModifyMouseSensitivity(x, y, false);
+    // Enabling this breaks mouse over events in the main menu, apparently
+    // biModifyMouseSensitivity(x, y, false);
 }
 
 #ifdef BASE_MAKER
