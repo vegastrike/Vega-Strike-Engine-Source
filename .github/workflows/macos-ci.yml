@@ -63,24 +63,9 @@ jobs:
           fetch-depth: 2
           submodules: false
 
-      - name: Bootstrap MacOS
-        env:
-          COMPILER:   ${{ matrix.compiler }}
-          BUILD_WITH_PYTHON_VERSION: ${{ matrix.python-version }}
-          Python3_ROOT_DIR: ${{ steps.vega-py-setup.outputs.python-path }}
-          Python_ROOT_DIR: ${{ steps.vega-py-setup.outputs.python-path }}
-          pythonLocation: ${{ steps.vega-py-setup.outputs.python-path }}
-          PYTHONHOME: ""
-          PYTHONPATH: ""
-          INSTALL_GTEST: 1
-          USE_GTEST: 1
-          INSTALL_SDL3: 0
-          INSTALL_SDL3_IMAGE: 0
-        run: script/bootstrap-mac.sh 1
-
       # Note: it might be good to use a step to detect where OpenAL-Soft is
       # installed and set it to a GHA variable that can be consumed below
-      - name: Build it
+      - name: Bootstrap, build and test
         env:
           COMPILER:   ${{ matrix.compiler }}
           BUILD_WITH_PYTHON_VERSION: ${{ matrix.python-version }}
@@ -89,23 +74,15 @@ jobs:
           pythonLocation: ${{ steps.vega-py-setup.outputs.python-path }}
           PYTHONHOME: ""
           PYTHONPATH: ""
+          IS_RELEASE: 0
           INSTALL_GTEST: 1
           USE_GTEST: 1
           INSTALL_SDL3: 0
           INSTALL_SDL3_IMAGE: 0
-        run: script/cibuild --preset-name="${{ matrix.preset-name }}"
-
-      - name: Test
-        working-directory: "${{ github.workspace }}"
-        env:
           GTEST_OUTPUT: xml
           GTEST_COLOR: 1
-        run: |
-          find . -name 'test_assets' -type d
-          find . -name 'python_tests.py' -type f
-          find . -name 'units.json' -type f
-          find . -name 'vegastrike.config' -type f
-          script/test --preset-name="${{ matrix.preset-name }}"
+        working-directory: "${{ github.workspace }}"
+        run: script/cibuild --preset-name="${{ matrix.preset-name }}" --build-type="${{ matrix.build-type }}"
 
       - name: Upload test results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -31,7 +31,7 @@
 set -e
 
 echo "----------------------------"
-echo "--- cibuild | 2026-10-01 ---"
+echo "--- cibuild | 2026-12-10 ---"
 echo "----------------------------"
 
 #----------------------------------
@@ -121,8 +121,12 @@ case "$platform" in
     "darwin")
         script/bootstrap 1
         script/build --preset-name="${preset_name}" --build-type="${build_type}"
-        # On macOS, the following is done by the calling CI workflow
-        # ctest -V
+        if [ $IS_RELEASE -eq 1 ]
+        then
+          script/package --preset_name="${preset_name}" --build_type="${build_type}"
+        else
+          PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 script/test --preset_name="${preset_name}" --build_type="${build_type}"
+        fi
         ;;
     *)
         echo "Sorry, unrecognized or unsupported operating system"
