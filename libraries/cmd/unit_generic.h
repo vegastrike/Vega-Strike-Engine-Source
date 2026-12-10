@@ -315,17 +315,6 @@ public:
             const Unit *templ = NULL,
             bool force_change_on_nothing = false,
             bool gen_downgrade_list = true);
-    // TODO: remove function
-    // We no longer do repair through basic repair.
-    // Kept for compatibility with python API.
-    // Previous comment: returns how many things need to be repaired--if nothing is damaged it will return 1 for labor.  doesn't assume any given cost on such things.
-    int RepairCost();
-    // TODO: remove
-    // This was called when performing a BASIC_REPAIR
-    // This function doesn't do anything anymore
-    // Kept for compatibility with python API.
-    // Previous comment: returns how many things were repaired
-    int RepairUpgrade();
     //returns percentOperational,maxPercentOperational,and whether mount is damaged (1 is damaged, 0 is fine, -1 is invalid mount)
     bool RepairUpgradeCargo(Cargo *item,
             Unit *baseUnit, double repair_price);           //item must not be NULL but baseUnit/credits are only used for pricing.
@@ -466,6 +455,8 @@ public:
  */
 
 public:
+    using JumpCapable::TransferUnitToSystem;
+
     bool TransferUnitToSystem(unsigned int which_jump_queue,
             StarSystem *&previously_active_star_system,
             bool do_sight_and_sound) override;

@@ -282,6 +282,7 @@ EXPORT_UTIL5(float,
         force,
         bool,
         loop_through_mounts)
+EXPORT_UTIL1(bool, downgrade, std::string, upgrade_name)
 EXPORT_UTIL1(int, addCargo, Cargo, carg)
 EXPORT_UTIL1(int, forceAddCargo, Cargo, carg)
 EXPORT_UTIL1(float, getDistance, UnitWrapper, un)
@@ -320,10 +321,6 @@ voidEXPORT_UTIL0( unsetMissionRelevant )
 
 voidEXPORT_UTIL5( orbit, UnitWrapper, orbitee,
 float, speed, QVector, R, QVector, S, QVector, center )
-WRAPPED0(int, RepairCost,
-0 )
-WRAPPED0(int, RepairUpgrade,
-0 )
 EXPORT_UTIL3(float, PercentOperational, std::string, name, std::string, category, bool, countHullAndArmorAsFull)
 WRAPPED1( Vector, MountPercentOperational,
 int, whichMount, Vector( -1.0f, -1.0f, -1.0f ))
