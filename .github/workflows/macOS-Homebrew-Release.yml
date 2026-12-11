@@ -1,4 +1,4 @@
-name: 'MacOS-Release'
+name: macOS-Homebrew-Release
 permissions:
   contents: write
   pull-requests: read
