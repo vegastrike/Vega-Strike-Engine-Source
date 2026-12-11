@@ -28,76 +28,83 @@
 
 set -e
 
+UPDATE_ALL_SYSTEM_PACKAGES="${1:-1}"
+
 DETECT_MAC_OS_VERSION=$(sw_vers -productVersion | cut -f 1,2 -d '.')
-echo "Detected Mac OS X Version: ${DETECT_MAC_OS_VERSION}"
+echo "Detected macOS Version: ${DETECT_MAC_OS_VERSION}"
 
 MAC_OS_NAME="UNKNOWN"
 case "${DETECT_MAC_OS_VERSION}" in
-    "10.13")
-        MAC_OS_NAME="High_Sierra"
-        echo "Unsupported Mac Version"
-        exit 2
-        ;;
-    "10.14")
-        MAC_OS_NAME="Mojave"
-        echo "Unsupported Mac Version"
-        exit 2
-        ;;
-    "10.15")
-        MAC_OS_NAME="Catalina"
-        echo "Unsupported Mac Version"
-        exit 2
-        ;;
-    "11.*")
-        MAC_OS_NAME="Big_Sur"
-        echo "Unsupported Mac Version"
-        exit 2
-        ;;
-    "12.*")
-        MAC_OS_NAME="Monterey"
-        echo "Unsupported Mac Version"
-        exit 2
-        ;;
-    "13.0"|"13.1"|"13.2"|"13.3"|"13.4"|"13.5"|"13.6"|"13.7")
-        MAC_OS_NAME="Ventura"
-        ;;
-    "14.0"|"14.1"|"14.2"|"14.3"|"14.4"|"14.5"|"14.6"|"14.7")
-        MAC_OS_NAME="Sonoma"
-        ;;
-    "15.0"|"15.1"|"15.2"|"15.3"|"15.4"|"15.5"|"15.6"|"15.7"|"15.8")
-        MAC_OS_NAME="Sequoia"
-        ;;
-    "26.0"|"26.1"|"26.2"|"26.3"|"26.4"|"26.5"|"26.6")
-        MAC_OS_NAME="Tahoe"
-        ;;
-    *)
-        echo "Unknown Mac Release: ${DETECT_MAC_OS_VERSION}"
-        exit 1
-        ;;
+  "10.13")
+    MAC_OS_NAME="High_Sierra"
+    echo "Unsupported Mac Version"
+    exit 2
+    ;;
+  "10.14")
+    MAC_OS_NAME="Mojave"
+    echo "Unsupported Mac Version"
+    exit 2
+    ;;
+  "10.15")
+    MAC_OS_NAME="Catalina"
+    echo "Unsupported Mac Version"
+    exit 2
+    ;;
+  "11.*")
+    MAC_OS_NAME="Big_Sur"
+    echo "Unsupported Mac Version"
+    exit 2
+    ;;
+  "12.*")
+    MAC_OS_NAME="Monterey"
+    echo "Unsupported Mac Version"
+    exit 2
+    ;;
+  "13.0" | "13.1" | "13.2" | "13.3" | "13.4" | "13.5" | "13.6" | "13.7")
+    MAC_OS_NAME="Ventura"
+    ;;
+  "14.0" | "14.1" | "14.2" | "14.3" | "14.4" | "14.5" | "14.6" | "14.7")
+    MAC_OS_NAME="Sonoma"
+    ;;
+  "15.0" | "15.1" | "15.2" | "15.3" | "15.4" | "15.5" | "15.6" | "15.7" | "15.8")
+    MAC_OS_NAME="Sequoia"
+    ;;
+  "26.0" | "26.1" | "26.2" | "26.3" | "26.4" | "26.5" | "26.6" | "26.7")
+    MAC_OS_NAME="Tahoe"
+    ;;
+  *)
+    echo "Unknown Mac Release: ${DETECT_MAC_OS_VERSION}"
+    exit 1
+    ;;
 esac
 
-echo "Detected Mac OS X ${DETECT_MAC_OS_VERSION} - ${MAC_OS_NAME}"
+echo "Detected macOS ${DETECT_MAC_OS_VERSION} - ${MAC_OS_NAME}"
+
 # While we may be able to assume some other dependencies there does seem to be
 # some changes between versions of MacOS on which are provided by default; so
-# aside from the two above we should just go ahead an install everything ourselves.
+# aside from the two above we should just go ahead and install everything ourselves.
+
+if [ -z "${BUILD_WITH_PYTHON_VERSION}" ]; then
+  BUILD_WITH_PYTHON_VERSION="3.14"
+fi
 
 ## Ensure we're using the latest formula
-#brew update
+if [ ${UPDATE_ALL_SYSTEM_PACKAGES} -eq 1 ]; then
+  brew update
+fi
 
 # Install the stuff we know needs to get installed all the time
 brew install \
-    gcc \
-    python3 \
-    boost-python3 \
-    jpeg \
-    libpng \
-    sdl3 \
-    sdl3_image \
-    ninja
+  boost-python3 \
+  jpeg-turbo \
+  libpng \
+  sdl3 \
+  sdl3_image \
+  ninja
 
 # Reinstall some key items because it might be problematic otherwise
 brew reinstall \
-    libarchive
+  libarchive
 
 # Only install cmake if it isn't installed yet
 brew ls --versions cmake || brew install cmake
@@ -116,3 +123,56 @@ brew install vorbis-tools
 
 # The Apple-provided OpenAL is deprecated as of macOS 10.15
 brew install openal-soft freealut
+
+# The following lines were moved over from script/cibuild
+
+HOMEBREW_PREFIX="$(brew --prefix)"
+HOMEBREW_BIN="${HOMEBREW_PREFIX}/bin"
+HOMEBREW_PYTHON_BIN="$(brew --prefix python3@${BUILD_WITH_PYTHON_VERSION})/libexec/bin"
+
+# NOTE: we do not support builds on MacOS ARM right now as there are some linker errors.
+#   Any help in making those work would be appreciated.
+
+echo "Build With Python Version: ${BUILD_WITH_PYTHON_VERSION}"
+echo "          Homebrew Prefix: ${HOMEBREW_PREFIX}"
+echo "             Homebrew Bin: ${HOMEBREW_BIN}"
+echo "      Homebrew Python Bin: ${HOMEBREW_PYTHON_BIN}"
+
+# Homebrew tooling needs to come first in the path search
+export PATH=${HOMEBREW_BIN}:${HOMEBREW_PYTHON_BIN}:${PATH}
+
+HOMEBREW_PYTHON_VERSION=$("${HOMEBREW_PYTHON_BIN}"/python${BUILD_WITH_PYTHON_VERSION} -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')")
+echo "  Detected Python Version: ${HOMEBREW_PYTHON_VERSION}"
+
+# Ensure it uses the correct Python version
+# Do not set PYTHONHOME or PYTHONPATH; otherwise some odd errors will come up as
+# it's not necessary
+export HOMEBREW_PYTHON3_CFLAGS="$(${HOMEBREW_BIN}/python${BUILD_WITH_PYTHON_VERSION}-config --cflags)"
+export HOMEBREW_PYTHON3_LDFLAGS="$(${HOMEBREW_BIN}/python${BUILD_WITH_PYTHON_VERSION}-config --ldflags)"
+echo "   Homebrew Python CFlags: ${HOMEBREW_PYTHON3_CFLAGS}"
+echo "  Homebrew Python LDFlags: ${HOMEBREW_PYTHON3_LDFLAGS}"
+
+export HOMEBREW_LIBARCHIVE_PREFIX="$(brew --prefix libarchive)"
+export PKG_CONFIG_PATH="${HOMEBREW_LIBARCHIVE_PREFIX}/lib/pkgconfig:${PKG_CONFIG_PATH}"
+export HOMEBREW_LIBARCHIVE_CFLAGS="-I${HOMEBREW_LIBARCHIVE_PREFIX}/include"
+export HOMEBREW_LIBARCHIVE_LDFLAGS="-L${HOMEBREW_LIBARCHIVE_PREFIX}/lib"
+echo "   Homebrew LibArchive CFlags: ${HOMEBREW_LIBARCHIVE_CFLAGS}"
+echo "  Homebrew LibArchive LDFlags: ${HOMEBREW_LIBARCHIVE_LDFLAGS}"
+
+echo " ========================================================================"
+echo " LIBARCHIVE DIAGNOSTIC"
+echo " LIBARCHIVE path prefix: ${HOMEBREW_LIBARCHIVE_PREFIX}"
+ls "${HOMEBREW_LIBARCHIVE_PREFIX}"
+
+echo " LIBARCHIVE include: ${HOMEBREW_LIBARCHIVE_PREFIX}/include contents:"
+ls "${HOMEBREW_LIBARCHIVE_PREFIX}"/include
+
+echo " LIBARCHIVE lib: ${HOMEBREW_LIBARCHIVE_PREFIX}/lib contents:"
+ls "${HOMEBREW_LIBARCHIVE_PREFIX}"/lib
+echo " ========================================================================"
+
+# Homebrew needs certain flags set so its installation parts are found
+export CFLAGS="-I${HOMEBREW_PREFIX}/include ${HOMEBREW_PYTHON3_CFLAGS} ${HOMEBREW_LIBARCHIVE_CFLAGS} ${CFLAGS}"
+export LDFLAGS="-L${HOMEBREW_PREFIX}/lib ${HOMEBREW_PYTHON3_LDFLAGS} ${HOMEBREW_LIBARCHIVE_LDFLAGS} ${LDFLAGS}"
+echo "                   CFlags: ${CFLAGS}"
+echo "                  LDFlags: ${LDFLAGS}"
