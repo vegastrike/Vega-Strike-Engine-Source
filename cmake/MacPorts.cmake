@@ -25,8 +25,8 @@
 # along with Vega Strike.  If not, see <https://www.gnu.org/licenses/>.
 #
 
-SET(Boost_INCLUDE_DIR "$ENV{CMAKE_PREFIX_PATH}/libexec/boost/1.92/include" CACHE STRING "Boost install directory")
-SET(Boost_DIR "$ENV{CMAKE_PREFIX_PATH}/libexec/boost/1.92/lib/cmake/Boost-1.92.0" CACHE STRING "Boost root directory")
+SET(Boost_INCLUDE_DIR "$ENV{CMAKE_PREFIX_PATH}/libexec/boost/1.91/include" CACHE STRING "Boost install directory")
+SET(Boost_DIR "$ENV{CMAKE_PREFIX_PATH}/libexec/boost/1.91/lib/cmake/Boost-1.91.0" CACHE STRING "Boost root directory")
 SET(CMAKE_FIND_FRAMEWORK "LAST")
 SET(CMAKE_FIND_APPBUNDLE "LAST")
 
