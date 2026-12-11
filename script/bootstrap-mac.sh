@@ -85,7 +85,7 @@ echo "Detected macOS ${DETECT_MAC_OS_VERSION} - ${MAC_OS_NAME}"
 # aside from the two above we should just go ahead and install everything ourselves.
 
 if [ -z "${BUILD_WITH_PYTHON_VERSION}" ]; then
-  BUILD_WITH_PYTHON_VERSION="3.15"
+  BUILD_WITH_PYTHON_VERSION="3.14"
 fi
 
 ## Ensure we're using the latest formula
@@ -95,9 +95,6 @@ fi
 
 # Install the stuff we know needs to get installed all the time
 brew install \
-    gcc \
-    python3@3.14 \
-    python3@3.15 \
     boost-python3 \
     jpeg \
     libpng \
