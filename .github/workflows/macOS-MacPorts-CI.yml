@@ -1,0 +1,86 @@
+name: macOS-MacPorts-CI
+permissions:
+  contents: read
+  pull-requests: read
+
+on:
+  push:
+  pull_request:
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build
+    runs-on: ${{ matrix.os }}
+    continue-on-error: false
+
+    defaults:
+      run:
+        shell: bash
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macOS-15-intel
+            build-type: Debug
+            preset-name: macOS-MacPorts-pie-enabled-debug
+            python-version: 3.14
+          - os: macOS-15-intel
+            build-type: RelWithDebInfo
+            preset-name: macOS-MacPorts-pie-enabled-RelWithDebInfo
+            python-version: 3.14
+          - os: macOS-26-intel
+            build-type: Debug
+            preset-name: macOS-MacPorts-pie-enabled-debug
+            python-version: 3.14
+          - os: macOS-26-intel
+            build-type: RelWithDebInfo
+            preset-name: macOS-MacPorts-pie-enabled-RelWithDebInfo
+            python-version: 3.14
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          submodules: false
+      - uses: melusina-org/setup-macports@66fd4bdb47d9eb8033b1f2634479d1cc8c556b7f # v1.1.8
+        id: 'macports'
+        with:
+          parameters: '.github/parameters/setup-macports.yaml'
+      - run: |
+          ln -s "$CMAKE_PREFIX_PATH/include/GL" "$CMAKE_PREFIX_PATH/include/OpenGL"
+          ln -s "$CMAKE_PREFIX_PATH/include/GL" "$CMAKE_PREFIX_PATH/include/GLUT"
+        env:
+          CMAKE_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
+      - run: script/build --preset-name="${{ matrix.preset-name }}" --build-type="${{ matrix.build-type }}"
+        env:
+          CMAKE_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
+          PYTHONHOME: ""
+          PYTHONPATH: ""
+          IS_RELEASE: 0
+          INSTALL_GTEST: 1
+          USE_GTEST: 1
+          INSTALL_SDL3: 0
+          INSTALL_SDL3_IMAGE: 0
+          GTEST_OUTPUT: xml
+          GTEST_COLOR: 1
+        working-directory: "${{ github.workspace }}"
+      - run: script/test --preset_name="${preset_name}" --build_type="${build_type}"
+        env:
+          CMAKE_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
+          PYTHONUNBUFFERED: 1
+          PYTHONDONTWRITEBYTECODE: 1
+          PYTHONHOME: ""
+          PYTHONPATH: ""
+          IS_RELEASE: 0
+          INSTALL_GTEST: 1
+          USE_GTEST: 1
+          INSTALL_SDL3: 0
+          INSTALL_SDL3_IMAGE: 0
+          GTEST_OUTPUT: xml
+          GTEST_COLOR: 1
+        working-directory: "${{ github.workspace }}"

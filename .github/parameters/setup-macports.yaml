@@ -1,0 +1,23 @@
+variants:
+  deselect: x11
+ports:
+  - name: python314
+  - name: boost192
+    deselect: [ single, static ]
+    select: [ cmake_scripts, python314]
+  - name: glib2
+    select: [ quartz ]
+  - name: libepoxy
+    select: [ quartz ]
+  - name: SDL3
+  - name: SDL3_image
+  - name: libGLU
+  - name: freeglut
+  - name: openal-soft
+  - name: cmake
+  - name: expat
+  - name: libjpeg-turbo
+  - name: libpng
+  - name: libvorbis
+  - name: ninja
+  - name: libarchive
