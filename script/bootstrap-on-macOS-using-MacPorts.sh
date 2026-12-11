@@ -26,7 +26,7 @@
 
 set -e
 
-port install python312 boost181@1.81.0_12+cmake_scripts+no_single+no_static+python312 libepoxy +quartz libsdl2 libGLU freeglut openal-soft cmake expat libjpeg-turbo libpng libvorbis ninja libarchive
+port install python314 boost191+cmake_scripts+no_single+no_static+python314 libepoxy +quartz libGLU freeglut openal-soft cmake expat libjpeg-turbo libpng libvorbis ninja libarchive
 
 export CMAKE_PREFIX_PATH="/opt/local/"
 
