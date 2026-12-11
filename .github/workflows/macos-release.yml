@@ -29,11 +29,11 @@ jobs:
           - os: macOS-15-intel
             build-type: RelWithDebInfo
             preset-name: macos-pie-enabled-RelWithDebInfo
-            python-version: 3.15
+            python-version: 3.14
           - os: macOS-26-intel
             build-type: RelWithDebInfo
             preset-name: macos-pie-enabled-RelWithDebInfo
-            python-version: 3.15
+            python-version: 3.14
 
     steps:
       - name: Setup Python
@@ -64,7 +64,6 @@ jobs:
 
       - name: Bootstrap, build and package
         env:
-          COMPILER:   ${{ matrix.compiler }}
           BUILD_WITH_PYTHON_VERSION: ${{ matrix.python-version }}
           Python3_ROOT_DIR: ${{ steps.vega-py-setup.outputs.python-path }}
           Python_ROOT_DIR: ${{ steps.vega-py-setup.outputs.python-path }}
