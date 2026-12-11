@@ -35,47 +35,47 @@ echo "Detected macOS Version: ${DETECT_MAC_OS_VERSION}"
 
 MAC_OS_NAME="UNKNOWN"
 case "${DETECT_MAC_OS_VERSION}" in
-    "10.13")
-        MAC_OS_NAME="High_Sierra"
-        echo "Unsupported Mac Version"
-        exit 2
-        ;;
-    "10.14")
-        MAC_OS_NAME="Mojave"
-        echo "Unsupported Mac Version"
-        exit 2
-        ;;
-    "10.15")
-        MAC_OS_NAME="Catalina"
-        echo "Unsupported Mac Version"
-        exit 2
-        ;;
-    "11.*")
-        MAC_OS_NAME="Big_Sur"
-        echo "Unsupported Mac Version"
-        exit 2
-        ;;
-    "12.*")
-        MAC_OS_NAME="Monterey"
-        echo "Unsupported Mac Version"
-        exit 2
-        ;;
-    "13.0"|"13.1"|"13.2"|"13.3"|"13.4"|"13.5"|"13.6"|"13.7")
-        MAC_OS_NAME="Ventura"
-        ;;
-    "14.0"|"14.1"|"14.2"|"14.3"|"14.4"|"14.5"|"14.6"|"14.7")
-        MAC_OS_NAME="Sonoma"
-        ;;
-    "15.0"|"15.1"|"15.2"|"15.3"|"15.4"|"15.5"|"15.6"|"15.7"|"15.8")
-        MAC_OS_NAME="Sequoia"
-        ;;
-    "26.0"|"26.1"|"26.2"|"26.3"|"26.4"|"26.5"|"26.6"|"26.7")
-        MAC_OS_NAME="Tahoe"
-        ;;
-    *)
-        echo "Unknown Mac Release: ${DETECT_MAC_OS_VERSION}"
-        exit 1
-        ;;
+  "10.13")
+    MAC_OS_NAME="High_Sierra"
+    echo "Unsupported Mac Version"
+    exit 2
+    ;;
+  "10.14")
+    MAC_OS_NAME="Mojave"
+    echo "Unsupported Mac Version"
+    exit 2
+    ;;
+  "10.15")
+    MAC_OS_NAME="Catalina"
+    echo "Unsupported Mac Version"
+    exit 2
+    ;;
+  "11.*")
+    MAC_OS_NAME="Big_Sur"
+    echo "Unsupported Mac Version"
+    exit 2
+    ;;
+  "12.*")
+    MAC_OS_NAME="Monterey"
+    echo "Unsupported Mac Version"
+    exit 2
+    ;;
+  "13.0" | "13.1" | "13.2" | "13.3" | "13.4" | "13.5" | "13.6" | "13.7")
+    MAC_OS_NAME="Ventura"
+    ;;
+  "14.0" | "14.1" | "14.2" | "14.3" | "14.4" | "14.5" | "14.6" | "14.7")
+    MAC_OS_NAME="Sonoma"
+    ;;
+  "15.0" | "15.1" | "15.2" | "15.3" | "15.4" | "15.5" | "15.6" | "15.7" | "15.8")
+    MAC_OS_NAME="Sequoia"
+    ;;
+  "26.0" | "26.1" | "26.2" | "26.3" | "26.4" | "26.5" | "26.6" | "26.7")
+    MAC_OS_NAME="Tahoe"
+    ;;
+  *)
+    echo "Unknown Mac Release: ${DETECT_MAC_OS_VERSION}"
+    exit 1
+    ;;
 esac
 
 echo "Detected macOS ${DETECT_MAC_OS_VERSION} - ${MAC_OS_NAME}"
@@ -95,16 +95,16 @@ fi
 
 # Install the stuff we know needs to get installed all the time
 brew install \
-    boost-python3 \
-    jpeg-turbo \
-    libpng \
-    sdl3 \
-    sdl3_image \
-    ninja
+  boost-python3 \
+  jpeg-turbo \
+  libpng \
+  sdl3 \
+  sdl3_image \
+  ninja
 
 # Reinstall some key items because it might be problematic otherwise
 brew reinstall \
-    libarchive
+  libarchive
 
 # Only install cmake if it isn't installed yet
 brew ls --versions cmake || brew install cmake
@@ -170,7 +170,6 @@ ls "${HOMEBREW_LIBARCHIVE_PREFIX}"/include
 echo " LIBARCHIVE lib: ${HOMEBREW_LIBARCHIVE_PREFIX}/lib contents:"
 ls "${HOMEBREW_LIBARCHIVE_PREFIX}"/lib
 echo " ========================================================================"
-
 
 # Homebrew needs certain flags set so its installation parts are found
 export CFLAGS="-I${HOMEBREW_PREFIX}/include ${HOMEBREW_PYTHON3_CFLAGS} ${HOMEBREW_LIBARCHIVE_CFLAGS} ${CFLAGS}"
