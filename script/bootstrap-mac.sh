@@ -28,7 +28,7 @@
 
 set -e
 
-UPDATE_ALL_SYSTEM_PACKAGES="{$1:-1}"
+UPDATE_ALL_SYSTEM_PACKAGES="${1:-1}"
 
 DETECT_MAC_OS_VERSION=$(sw_vers -productVersion | cut -f 1,2 -d '.')
 echo "Detected macOS Version: ${DETECT_MAC_OS_VERSION}"
@@ -96,7 +96,7 @@ fi
 # Install the stuff we know needs to get installed all the time
 brew install \
     boost-python3 \
-    jpeg \
+    jpeg-turbo \
     libpng \
     sdl3 \
     sdl3_image \
