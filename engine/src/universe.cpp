@@ -63,12 +63,12 @@
 #include "cmd/unit_json_factory.h"
 #include "cmd/unit_optimize_factory.h"
 
-#include <algorithm>
 #include <string>
 #include <vector>
 
 #include "resource/random_utils.h"
 #include "root_generic/options.h"
+#include "root_generic/vega_profile.h"
 
 #include "gui/pause_screen.h"
 #include "gui/imgui_support.h"
@@ -425,13 +425,16 @@ void Universe::StartDraw() {
 #ifndef WIN32
     RESETTIME();
 #endif
+    START_PROFILE(gfx_begin_scene);
     GFXBeginScene();
-    // ImGui Init
+    END_PROFILE(gfx_begin_scene);
+    START_PROFILE(ImGui_Init);
     ImGui_ApplyPendingFontSize();   // apply a pending font-size change before laying out
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
-    // End ImGui Init
+    END_PROFILE(ImGui_Init);
+    START_PROFILE(ImGui_Begin);
     ImGui::SetNextWindowPos(ImVec2(0,0), ImGuiCond_Always);
     const ImVec2 window_size(configuration().graphics.resolution_x,
                             configuration().graphics.resolution_y);
@@ -443,7 +446,9 @@ void Universe::StartDraw() {
     size_t i;
     StarSystem* lastStarSystem = nullptr;
     ImGui::Begin("main_window", nullptr, window_flags);
+    END_PROFILE(ImGui_Begin);
     for (i = 0; i < _cockpits.size(); ++i) {
+        START_PROFILE(set_active_cockpit_camera_etc);
         SetActiveCockpit(i);
         float x{};
         float y{};
@@ -458,58 +463,39 @@ void Universe::StartDraw() {
             lastStarSystem->SwapIn();
         }
         AccessCockpit()->SelectProperCamera();
+        END_PROFILE(set_active_cockpit_camera_etc);
+        START_PROFILE(update_gfx);
         if (!_cockpits.empty()) {
             AccessCamera()->UpdateGFX();
         }
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        const double update_gfx_end_time = realTime();
-#endif
-
+        END_PROFILE(update_gfx);
+        START_PROFILE(draw_active_star_system);
         if (!RefreshGUI() && !UniverseUtil::isSplashScreenShowing()) {
             activeStarSystem()->Draw();
         }
-
-        // ImGui End Frame
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        const double draw_active_star_system_end_time = realTime();
-        VS_LOG(trace,
-               (boost::format("%1%: Time taken by activeStarSystem()->Draw(): %2%") % __FUNCTION__ % (
-                   draw_active_star_system_end_time - update_gfx_end_time)));
-#endif
+        END_PROFILE(draw_active_star_system);
         AccessCamera()->SetSubwindow(0, 0, 1, 1);
     }
+    START_PROFILE(ImGui_End_Frame);
     ImGui::End();
+    END_PROFILE(ImGui_End_Frame);
+    START_PROFILE(update_time);
     UpdateTime();
     UpdateTimeCompressionSounds();
+    END_PROFILE(update_time);
     _Universe->SetActiveCockpit(randomInt(_cockpits.size() - 1, 0));
     if (!optionsActive) {  // config screen open -> freeze the sim, keep rendering
     for (i = 0; i < star_system.size() && i < configuration().physics.num_running_systems; ++i) {
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        const double update_star_system_start_time = realTime();
-#endif
+        START_PROFILE(update_star_system);
         star_system[i]->Update((i == 0) ? 1 : configuration().physics.inactive_system_time_flt / i, true);
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        const double update_star_system_end_time = realTime();
-        VS_LOG(trace,
-               (boost::format("%1%: Time taken by star_system[i]->Update(...): %2%") % __FUNCTION__ % (
-                   update_star_system_end_time - update_star_system_start_time)));
-#endif
+        END_PROFILE(update_star_system);
     }
-#if defined(LOG_TIME_TAKEN_DETAILS)
-    const double star_system_process_pending_jumps_start_time = realTime();
-#endif
+    START_PROFILE(star_system_process_pending_jumps);
     StarSystem::ProcessPendingJumps();
-#if defined(LOG_TIME_TAKEN_DETAILS)
-    const double star_system_process_pending_jumps_end_time = realTime();
-    VS_LOG(trace,
-           (boost::format("%1%: Time taken by StarSystem::ProcessPendingJumps(): %2%") % __FUNCTION__ % (
-               star_system_process_pending_jumps_end_time - star_system_process_pending_jumps_start_time)));
-#endif
+    END_PROFILE(star_system_process_pending_jumps);
     }
     for (i = 0; i < _cockpits.size(); ++i) {
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        const double process_input_start_time = realTime();
-#endif
+        START_PROFILE(process_input);
         SetActiveCockpit(i);
         pushActiveStarSystem(AccessCockpit(i)->activeStarSystem);
         
@@ -530,21 +516,14 @@ void Universe::StartDraw() {
         ImGui::End();
 
         popActiveStarSystem();
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        const double process_input_end_time = realTime();
-        VS_LOG(trace,
-               (boost::format("%1%: Time taken by ProcessInput(i) and surrounding for loop iteration: %2%") %
-                   __FUNCTION__ % (process_input_end_time - process_input_start_time)));
-#endif
+        END_PROFILE(process_input);
     }
     if (screenshotkey) {
         KBData b;
         Screenshot(b, PRESS);
         screenshotkey = false;
     }
-#if defined(LOG_TIME_TAKEN_DETAILS)
-    const double gfx_end_scene_start_time = realTime();
-#endif
+    START_PROFILE(gfx_end_scene);
     DrawConfigOverlay();  // config overlay on top (no-op unless optionsActive)
     // Rendering imgui frame
     ImGui::Render();
@@ -555,12 +534,7 @@ void Universe::StartDraw() {
     // End ImGui
 
     GFXEndScene();
-#if defined(LOG_TIME_TAKEN_DETAILS)
-    const double gfx_end_scene_end_time = realTime();
-    VS_LOG(trace,
-           (boost::format("%1%: Time taken by GFXEndScene(): %2%") % __FUNCTION__ % (gfx_end_scene_end_time -
-               gfx_end_scene_start_time)));
-#endif
+    END_PROFILE(gfx_end_scene);
     //so we don't starve the audio thread
     micro_sleep(getmicrosleep());
 
@@ -570,6 +544,7 @@ void Universe::StartDraw() {
         //don't want to delete something when there is something pending to jump therexo
         if (PendingJumpsEmpty()) {
             if ((++sorttime) % configuration().general.garbage_collect_frequency == 1) {
+                START_PROFILE(sort_star_systems);
                 SortStarSystems(star_system, _active_star_systems.back());
                 if (star_system.size() > configuration().general.num_old_systems && configuration().general.delete_old_systems) {
                     if (std::find(_active_star_systems.begin(), _active_star_systems.end(),
@@ -580,6 +555,7 @@ void Universe::StartDraw() {
                         VS_LOG(error, "error with active star system list\n");
                     }
                 }
+                END_PROFILE(sort_star_systems);
             }
         }
     }

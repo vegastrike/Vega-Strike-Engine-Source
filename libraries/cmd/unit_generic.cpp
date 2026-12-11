@@ -29,71 +29,72 @@
 
 #define PY_SSIZE_T_CLEAN
 #include <boost/python.hpp>
+
 #include "cmd/unit_generic.h"
 
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <list>
+#include <math.h>
+#include <random>
 #include <set>
-#include "root_generic/configxml.h"
-#include "src/audiolib.h"
-#include "cmd/base.h"
-#include "cmd/music.h"
 
-#include "cmd/beam.h"
-#include "root_generic/lin_time.h"
-#include "root_generic/xml_serializer.h"
-#include "vegadisk/vsfilesystem.h"
-#include "src/vs_logging.h"
-#include "src/file_main.h"
-#include "src/universe_util.h"
-#include "cmd/unit_util.h"
-#include "cmd/script/mission.h"
-#include "cmd/script/flightgroup.h"
-#include "cmd/ai/fire.h"
-#include "cmd/ai/turretai.h"
+#include <boost/format.hpp>
+
+#include "cmd/ai/aggressive.h"
 #include "cmd/ai/communication.h"
+#include "cmd/ai/fire.h"
+#include "cmd/ai/flybywire.h"
+#include "cmd/ai/ikarus.h"
+#include "cmd/ai/missionscript.h"
 #include "cmd/ai/navigation.h"
 #include "cmd/ai/script.h"
-#include "cmd/ai/missionscript.h"
-#include "cmd/ai/flybywire.h"
-#include "cmd/ai/aggressive.h"
-#include "src/python/python_class.h"
-#include "cmd/missile.h"
-#include "gfx_generic/cockpit_generic.h"
-#include "gfx/vsbox.h"
-#include <algorithm>
-#include "cmd/ai/ikarus.h"
-#include "cmd/role_bitmask.h"
-#include "cmd/unit_const_cache.h"
-#include "gfx/warptrail.h"
-#include "gfx_generic/cockpit_generic.h"
-#include "cmd/csv.h"
-#include "root_generic/vega_random.h"
-#include "root_generic/galaxy_xml.h"
-#include "gfx/camera.h"
-#include "root_generic/options.h"
-#include "src/star_system.h"
-#include "src/universe.h"
-#include "cmd/weapon_info.h"
-#include "cmd/mount_size.h"
-#include "cmd/turret.h"
-#include "cmd/energetic.h"
-#include "configuration/game_config.h"
-#include "resource/resource.h"
+#include "cmd/ai/turretai.h"
+#include "cmd/base.h"
 #include "cmd/base_util.h"
+#include "cmd/beam.h"
+#include "cmd/csv.h"
+#include "cmd/dock_utils.h"
+#include "cmd/energetic.h"
+#include "cmd/missile.h"
+#include "cmd/mount_size.h"
+#include "cmd/music.h"
+#include "cmd/role_bitmask.h"
+#include "cmd/script/flightgroup.h"
+#include "cmd/script/mission.h"
+#include "cmd/turret.h"
+#include "cmd/unit_const_cache.h"
 #include "cmd/unit_csv_factory.h"
 #include "cmd/unit_json_factory.h"
-#include "vegadisk/savegame.h"
-#include "resource/manifest.h"
-#include "cmd/dock_utils.h"
-#include "src/vega_cast_utils.h"
-#include "resource/random_utils.h"
+#include "cmd/unit_util.h"
+#include "cmd/weapon_info.h"
+#include "configuration/game_config.h"
+#include "gfx/camera.h"
+#include "gfx/vsbox.h"
+#include "gfx/warptrail.h"
+#include "gfx_generic/cockpit_generic.h"
 #include "gldrv/mouse_cursor.h"
-
-#include <math.h>
-#include <cmath>
-#include <list>
-#include <cstdint>
-#include <boost/format.hpp>
-#include <random>
+#include "resource/manifest.h"
+#include "resource/random_utils.h"
+#include "resource/resource.h"
+#include "root_generic/configxml.h"
+#include "root_generic/galaxy_xml.h"
+#include "root_generic/lin_time.h"
+#include "root_generic/options.h"
+#include "root_generic/vega_profile.h"
+#include "root_generic/vega_random.h"
+#include "root_generic/xml_serializer.h"
+#include "src/audiolib.h"
+#include "src/file_main.h"
+#include "src/python/python_class.h"
+#include "src/star_system.h"
+#include "src/universe.h"
+#include "src/universe_util.h"
+#include "src/vega_cast_utils.h"
+#include "src/vs_logging.h"
+#include "vegadisk/savegame.h"
+#include "vegadisk/vsfilesystem.h"
 
 #ifdef _WIN32
 #define strcasecmp stricmp
@@ -3086,72 +3087,97 @@ bool myless(const Cargo &a, const Cargo &b) {
     return a < b;
 }
 
+void Unit::ImportPartList(const std::string &category, const float price, const float price_deviation,
+                          const float quantity, const float quantity_deviation) {
+    ImportPartList(category, static_cast<double>(price), static_cast<double>(price_deviation),
+                   static_cast<double>(quantity), static_cast<double>(quantity_deviation));
+}
 
-void Unit::ImportPartList(const std::string &category, const float price, const float price_deviation, const float quantity, const float quantity_deviation) {
+void Unit::ImportPartList(const std::string &category, const double price, const double price_deviation,
+                          const double quantity, const double quantity_deviation) {
+    START_PROFILE(ImportPartList);
+    START_PROFILE(mpl_get_category_manifest);
     const Manifest category_manifest = Manifest::MPL().GetCategoryManifest(category);
+    END_PROFILE(mpl_get_category_manifest);
+    START_PROFILE(category_manifest_get_items);
     const std::vector<Cargo> cargo_list = category_manifest.GetItems();
+    END_PROFILE(category_manifest_get_items);
 
+    START_PROFILE(find_min_and_max_cargo_prices);
     // Find the minimum and maximum prices in the cargo list
     // We start with extreme values but at the end, min < max
-    float min_cargo_price = FLT_MAX;
-    float max_cargo_price = 0.0f;
-    for (const Cargo& cargo : cargo_list) {
-        const float price1 = cargo.GetPrice();
-        if (price1 < min_cargo_price) {
-            min_cargo_price = price1;
-        }
-        if (price1 > max_cargo_price) {
-            max_cargo_price = price1;
-        }
+    double min_cargo_price = std::numeric_limits<double>::max();
+    double max_cargo_price = 0.0;
+    for (const Cargo &cargo : cargo_list) {
+        const double price1 = cargo.GetPrice();
+        min_cargo_price     = std::min(price1, min_cargo_price);
+        max_cargo_price     = std::max(price1, max_cargo_price);
     }
+    END_PROFILE(find_min_and_max_cargo_prices);
 
-
-    for (const Cargo& cargo : cargo_list) {
-        Cargo cargo1 = cargo; // Copy the cargo item
-        const float average_weight = fabs(configuration().cargo.price_recenter_factor_flt);
-        cargo1.SetQuantity(float_to_int(quantity - quantity_deviation));
-        const float base_price = cargo1.GetPrice();
+    START_CUMULATIVE_PROFILE(for_cargo_in_cargo_list);
+    START_CUMULATIVE_PROFILE(init_cargo1);
+    START_CUMULATIVE_PROFILE(randomize_qty_and_price);
+    START_CUMULATIVE_PROFILE(qty_more_than_zero);
+    START_CUMULATIVE_PROFILE(adding_cargo1);
+    for (const Cargo &cargo : cargo_list) {
+        START_CUMULATIVE_PROFILE_SEGMENT(for_cargo_in_cargo_list);
+        START_CUMULATIVE_PROFILE_SEGMENT(init_cargo1);
+        Cargo        cargo1         = cargo;  // Copy the cargo item
+        const double average_weight = fabs(configuration().cargo.price_recenter_factor_dbl);
+        cargo1.SetQuantity(double_to_int(quantity - quantity_deviation));
+        const double base_price = cargo1.GetPrice();
         cargo1.SetPrice(cargo1.GetPrice() * (price - price_deviation));
+        END_CUMULATIVE_PROFILE_SEGMENT(init_cargo1);
 
-        //stupid way
-        cargo1.SetQuantity(cargo1.GetQuantity() + float_to_int((quantity_deviation * 2 + 1) * VegaRandom::Instance().GenRandReal2()));
-        cargo1.SetPrice(cargo1.GetPrice() + price_deviation * 2.0 * VegaRandom::Instance().RandomDouble());
+        // stupid way
+        START_CUMULATIVE_PROFILE_SEGMENT(randomize_qty_and_price);
+        cargo1.SetQuantity(cargo1.GetQuantity() +
+                           double_to_int(((quantity_deviation * 2) + 1) * VegaRandom::Instance().GenRandReal2()));
+        cargo1.SetPrice(cargo1.GetPrice() + (price_deviation * 2.0 * VegaRandom::Instance().RandomDouble()));
         cargo1.SetPrice(fabs(cargo1.GetPrice()));
         cargo1.SetPrice((cargo1.GetPrice() + (base_price * average_weight)) / (average_weight + 1));
+        END_CUMULATIVE_PROFILE_SEGMENT(randomize_qty_and_price);
         if (cargo1.GetQuantity() <= 0) {
             cargo1.SetQuantity(0);
         }
-        //quantity more than zero
+        // quantity more than zero
         else if (max_cargo_price > min_cargo_price + .01) {
-            float renorm_price = (base_price - min_cargo_price) / (max_cargo_price - min_cargo_price);
-            const float max_price_quant_adj = configuration().cargo.max_price_quant_adj_flt;
-            const float min_price_quant_adj = configuration().cargo.min_price_quant_adj_flt;
-            const float powah = configuration().cargo.price_quant_adj_power_flt;
-            renorm_price = std::pow(renorm_price, powah);
-            renorm_price *= (max_price_quant_adj - min_price_quant_adj);
-            renorm_price += 1;
+            START_CUMULATIVE_PROFILE_SEGMENT(qty_more_than_zero);
+            double       renorm_price         = (base_price - min_cargo_price) / (max_cargo_price - min_cargo_price);
+            const double max_price_quant_adj  = configuration().cargo.max_price_quant_adj_dbl;
+            const double min_price_quant_adj  = configuration().cargo.min_price_quant_adj_dbl;
+            const double powah                = configuration().cargo.price_quant_adj_power_dbl;
+            renorm_price                      = std::pow(renorm_price, powah);
+            renorm_price                     *= (max_price_quant_adj - min_price_quant_adj);
+            renorm_price                     += 1;
             if (renorm_price > .001) {
-                cargo1.SetQuantity(cargo1.GetQuantity() / float_to_int(renorm_price));
+                cargo1.SetQuantity(cargo1.GetQuantity() / double_to_int(renorm_price));
                 if (cargo1.GetQuantity() < 1) {
                     cargo1.SetQuantity(1);
                 }
             }
+            END_CUMULATIVE_PROFILE_SEGMENT(qty_more_than_zero);
         }
-        const float min_price = configuration().cargo.min_cargo_price_flt;
+        const double min_price = configuration().cargo.min_cargo_price_dbl;
         if (cargo1.GetPrice() < min_price) {
             cargo1.SetPrice(min_price);
         }
 
-        VS_LOG(trace, (boost::format("%1%: Adding cargo %2% with quantity %3% and price %4%") % __FUNCTION__ % cargo1.GetName() % cargo1.GetQuantity() % cargo1.GetPrice()));
+        START_CUMULATIVE_PROFILE_SEGMENT(adding_cargo1);
+        VS_LOG(trace, (boost::format("%1%: Adding cargo %2% with quantity %3% and price %4%") % __FUNCTION__ %
+                       cargo1.GetName() % cargo1.GetQuantity() % cargo1.GetPrice()));
         cargo_hold.AddCargo(this, cargo1, false);
-
+        END_CUMULATIVE_PROFILE_SEGMENT(adding_cargo1);
+        END_CUMULATIVE_PROFILE_SEGMENT(for_cargo_in_cargo_list);
     }
+    END_CUMULATIVE_PROFILE(init_cargo1);
+    END_CUMULATIVE_PROFILE(randomize_qty_and_price);
+    END_CUMULATIVE_PROFILE(qty_more_than_zero);
+    END_CUMULATIVE_PROFILE(adding_cargo1);
+    END_CUMULATIVE_PROFILE(for_cargo_in_cargo_list);
+    END_PROFILE(ImportPartList);
 }
-
-
-
-
-
 
 void Unit::setUnitRole(const std::string &s) {
     unit_role = ROLES::getRole(s);

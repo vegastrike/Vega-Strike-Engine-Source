@@ -290,7 +290,10 @@ public:
             const Unit *downgrade_min,
             bool force_change_on_nothing,
             bool gen_downgrade_list);
-    void ImportPartList(const std::string &category, float price, float price_deviation, float quantity, float quantity_deviation);
+    void ImportPartList(const std::string &category, float price, float price_deviation, float quantity,
+                        float quantity_deviation);
+    void ImportPartList(const std::string &category, double price, double price_deviation, double quantity,
+                        double quantity_deviation);
 
     void ClearMounts();
 //Loads a user interface for the user to upgrade his ship
@@ -1041,4 +1044,3 @@ extern void ClearDowngradeMap();
 void rechargeShip(Unit *unit, unsigned int cockpit);
 
 #endif //VEGA_STRIKE_ENGINE_CMD_UNIT_GENERIC_H
-

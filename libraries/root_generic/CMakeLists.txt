@@ -68,6 +68,7 @@ ADD_LIBRARY(vegastrike_root_generic STATIC
         XMLDocument.h
         options.cpp
         options.h
+        vega_profile.h
 )
 
 SET_PROPERTY(TARGET vegastrike_root_generic PROPERTY POSITION_INDEPENDENT_CODE TRUE)

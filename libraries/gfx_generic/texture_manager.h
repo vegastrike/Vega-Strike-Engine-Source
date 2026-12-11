@@ -24,20 +24,30 @@
  * You should have received a copy of the GNU General Public License
  * along with Vega Strike.  If not, see <https://www.gnu.org/licenses/>.
  */
-#ifndef VEGA_STRIKE_ENGINE_GFX_TEXTURE_MANAGER_H
-#define VEGA_STRIKE_ENGINE_GFX_TEXTURE_MANAGER_H
+#ifndef VEGA_STRIKE_LIBRARIES_GFX_GENERIC_TEXTURE_MANAGER_H
+#define VEGA_STRIKE_LIBRARIES_GFX_GENERIC_TEXTURE_MANAGER_H
 
+#include <unordered_map>
 #include <vector>
 
 #include "gfx/aux_texture.h"
 
 class TextureManager {
-    std::vector<Texture *> textures;
-public:
+    std::vector<Texture *> texture_vec_;
+    std::unordered_map<std::string, Texture *> texture_map_;
+
     TextureManager();
 
+public:
     static TextureManager &GetInstance();
+
+    static std::string GetTextureHashName(const std::string &s, bool shared);
+
+    static std::string GetTextureHashName(const std::string &s, const std::string &a, bool shared);
+
     Texture *GetTexture(std::string const &name, enum FILTER mipmap);
+
+    Texture *GetTexture(std::string const &name, bool shared, FILTER mipmap);
 };
 
-#endif //VEGA_STRIKE_ENGINE_GFX_TEXTURE_MANAGER_H
+#endif //VEGA_STRIKE_LIBRARIES_GFX_GENERIC_TEXTURE_MANAGER_H

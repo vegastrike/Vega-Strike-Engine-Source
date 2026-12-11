@@ -27,15 +27,15 @@
 
 
 #define GL_EXT_texture_env_combine 1
-#include "gldrv/sdds.h"
-#include "gl_globals.h"
 #include "configuration/configuration.h"
+#include "gl_globals.h"
+#include "gldrv/sdds.h"
+#include "root_generic/options.h"
+#include "root_generic/vega_profile.h"
 #include "root_generic/vs_globals.h"
-#include "src/vegastrike.h"
 #include "src/config_xml.h"
 #include "src/gfxlib.h"
-
-#include "root_generic/options.h"
+#include "src/vegastrike.h"
 #include "src/vs_logging.h"
 
 #ifndef GL_TEXTURE_CUBE_MAP_EXT
@@ -755,7 +755,7 @@ GFXBOOL /*GFXDRVAPI*/ GFXTransferTexture(unsigned char *buffer,
     if (inHeight > 0) {
         textures.at(handle).iheight = textures.at(handle).height = inHeight;
     }
-    //This code i believe is executed if our texture isn't power of two
+    //This code I believe is executed if our texture isn't power of two
     if ((textures.at(handle).mipmapped & (TRILINEAR | MIPMAP))
             && (!isPowerOfTwo(textures.at(handle).width, logwid) || !isPowerOfTwo(textures.at(handle).height, logsize))) {
         static unsigned char NONPOWEROFTWO[1024] = {
@@ -772,7 +772,7 @@ GFXBOOL /*GFXDRVAPI*/ GFXTransferTexture(unsigned char *buffer,
     logsize = logsize > logwid ? logsize : logwid;
     //By default, if we have no limit set, aux_texture sends us a high number
     //for the max dimension, so that we know to grep the GL max number.
-    //Otherwise maxdimension is set by some user argument based on quality settings.
+    //Otherwise, maxdimension is set by some user argument based on quality settings.
     if (maxdimension == 65536) {
         maxdimension = configuration().graphics.max_texture_dimension;
     }
@@ -789,6 +789,7 @@ GFXBOOL /*GFXDRVAPI*/ GFXTransferTexture(unsigned char *buffer,
                     % textures.at(handle).name
                     % GetImageTargetName(imagetarget)));
     if (maxdimension == 44) {
+        START_PROFILE(max_dimension_44);
         detail_texture = 0;
         maxdimension = 256;
         if (internformat == DXT1 || internformat == DXT1RGBA) {
@@ -814,6 +815,7 @@ GFXBOOL /*GFXDRVAPI*/ GFXTransferTexture(unsigned char *buffer,
                 --mips;
             }
         }
+        END_PROFILE(max_dimension_44);
     }
     //If we are DDS, we can scale to max dimension by choosing a pre-made mipmap.
     if (internformat == DXT1 || internformat == DXT1RGBA) {
@@ -859,6 +861,7 @@ GFXBOOL /*GFXDRVAPI*/ GFXTransferTexture(unsigned char *buffer,
 #endif
                 textures.at(handle).height = textures.at(handle).iheight;
                 textures.at(handle).width = textures.at(handle).iwidth;
+                START_PROFILE(down_sample_texture);;
                 DownSampleTexture(&tempbuf,
                         buffer,
                         textures.at(handle).height,
@@ -870,6 +873,7 @@ GFXBOOL /*GFXDRVAPI*/ GFXTransferTexture(unsigned char *buffer,
                         maxdimension,
                         1);
                 buffer = tempbuf;
+                END_PROFILE(down_sample_texture);
                 VS_LOG(debug,
                         (boost::format("Downsampled %1%x%2% texture (target: %3%x%4% - limited at %5%)")
                                 % textures.at(handle).iwidth
@@ -927,14 +931,18 @@ GFXBOOL /*GFXDRVAPI*/ GFXTransferTexture(unsigned char *buffer,
     int width = textures.at(handle).width;
     //If s3tc compression is disabled, our DDS files must be software decompressed
     if (internformat >= DXT1 && internformat <= DXT5 && !configuration().graphics.s3tc) {
+        START_PROFILE(software_decompress);
         unsigned char *tmpbuffer = buffer + offset1;
         ddsDecompress(tmpbuffer, data, internformat, textures.at(handle).height, textures.at(handle).width);
         buffer = data;
         internformat = RGBA32;
         textures.at(handle).textureformat = GL_RGBA;
+        END_PROFILE(software_decompress);
     }
     if (internformat != PALETTE8 && internformat != PNGPALETTE8) {
+        START_PROFILE(get_texture_format);
         internalformat = GetTextureFormat(internformat);
+        END_PROFILE(get_texture_format);
         if (((textures.at(handle).mipmapped & (TRILINEAR | MIPMAP)) && gl_options.mipmap >= 2) || detail_texture) {
             if (detail_texture) {
                 textures.at(handle).mipmapped =  configuration().graphics.detail_texture_trilinear ? TRILINEAR : MIPMAP;
@@ -947,6 +955,7 @@ GFXBOOL /*GFXDRVAPI*/ GFXTransferTexture(unsigned char *buffer,
             }
             //If we are DDS and we need to generate mipmaps (almost everything gets sent here, even non-3d visuals)
             if (internformat >= DXT1 && internformat <= DXT5) {
+                START_PROFILE(dds_and_need_to_generate_mipmaps);
                 int size = 0;
                 int i = 0;
                 unsigned int offset = 0;
@@ -988,8 +997,10 @@ GFXBOOL /*GFXDRVAPI*/ GFXTransferTexture(unsigned char *buffer,
                     glCompressedTexImage2D_p(image2D, 0, internalformat, width, height, 0, size, buffer + offset1);
                 }
                 /* END HACK */
+                END_PROFILE(dds_and_need_to_generate_mipmaps);
             } else {
                 //We want mipmaps but we have uncompressed data
+                START_PROFILE(glu_build_2d_mipmaps);
                 gluBuild2DMipmaps(image2D,
                         internalformat,
                         textures.at(handle).width,
@@ -997,6 +1008,7 @@ GFXBOOL /*GFXDRVAPI*/ GFXTransferTexture(unsigned char *buffer,
                         textures.at(handle).textureformat,
                         GL_UNSIGNED_BYTE,
                         buffer);
+                END_PROFILE(glu_build_2d_mipmaps);
             }
             if (tempbuf != nullptr) {
                 free(tempbuf);
@@ -1005,13 +1017,16 @@ GFXBOOL /*GFXDRVAPI*/ GFXTransferTexture(unsigned char *buffer,
         } else {
             //WE HAVE NO MIPMAPS HERE
             if (internformat >= DXT1 && internformat <= DXT5) {
+                START_PROFILE(gl_compressed_tex_image_2d);
                 int size = 0;
                 size = ((width + 3) / 4) * ((height + 3) / 4) * blocksize;
                 //force GL to only display our one texture (just in case)
                 glTexParameteri(textures.at(handle).targets, GL_TEXTURE_BASE_LEVEL, 0);
                 glTexParameteri(textures.at(handle).targets, GL_TEXTURE_MAX_LEVEL, 0);
                 glCompressedTexImage2D_p(image2D, 0, internalformat, width, height, 0, size, buffer + offset1);
+                END_PROFILE(gl_compressed_tex_image_2d);
             } else {
+                START_PROFILE(gl_tex_image_2d);
                 glTexImage2D(image2D,
                         0,
                         internalformat,
@@ -1021,14 +1036,19 @@ GFXBOOL /*GFXDRVAPI*/ GFXTransferTexture(unsigned char *buffer,
                         textures.at(handle).textureformat,
                         GL_UNSIGNED_BYTE,
                         buffer);
+                END_PROFILE(gl_tex_image_2d);
             }
+
         }
     } else {
         //THIS IS 8bpp LAND
+        START_PROFILE(get_texture_format_8bpp);
         internalformat = GetTextureFormat(internformat);
+        END_PROFILE(get_texture_format_8bpp);
         //IRIX has no GL_COLOR_INDEX8 extension
 #if defined (GL_COLOR_INDEX8_EXT)
         if (gl_options.PaletteExt) {
+            START_PROFILE(gl_color_table);
             error = glGetError();
             glColorTable_p(textures.at(handle).targets, GL_RGBA, 256, GL_RGBA, GL_UNSIGNED_BYTE, textures.at(handle).palette);
             error = glGetError();
@@ -1042,9 +1062,12 @@ GFXBOOL /*GFXDRVAPI*/ GFXTransferTexture(unsigned char *buffer,
                     free(data);
                     data = nullptr;
                 }
+                END_PROFILE(gl_color_table);
                 return GFXFALSE;
             }
+            END_PROFILE(gl_color_table);
             if ((textures.at(handle).mipmapped & (MIPMAP | TRILINEAR)) && gl_options.mipmap >= 2) {
+                START_PROFILE(glu_build_2d_mipmaps);
                 gluBuild2DMipmaps(image2D,
                         GL_COLOR_INDEX8_EXT,
                         textures.at(handle).width,
@@ -1052,7 +1075,9 @@ GFXBOOL /*GFXDRVAPI*/ GFXTransferTexture(unsigned char *buffer,
                         GL_COLOR_INDEX,
                         GL_UNSIGNED_BYTE,
                         buffer);
+                END_PROFILE(glu_build_2d_mipmaps);
             } else {
+                START_PROFILE(gl_tex_image_2d);
                 glTexImage2D(image2D,
                         0,
                         GL_COLOR_INDEX8_EXT,
@@ -1062,10 +1087,12 @@ GFXBOOL /*GFXDRVAPI*/ GFXTransferTexture(unsigned char *buffer,
                         GL_COLOR_INDEX,
                         GL_UNSIGNED_BYTE,
                         buffer);
+                END_PROFILE(gl_tex_image_2d);
             }
         } else
 #endif
         {
+            START_PROFILE(gfx_transfer_texture);
             int nsize = 4 * textures.at(handle).iheight * textures.at(handle).iwidth;
             unsigned char *tbuf = (unsigned char *) malloc(sizeof(unsigned char) * nsize);
             //textures.at(handle).texture = tbuf;
@@ -1083,6 +1110,7 @@ GFXBOOL /*GFXDRVAPI*/ GFXTransferTexture(unsigned char *buffer,
                     textures.at(handle).iwidth, textures.at(handle).iheight,
                     RGBA32, imagetarget, maxdimension, detail_texture);
             free(tbuf);
+            END_PROFILE(gfx_transfer_texture);
         }
     }
     if (tempbuf != nullptr) {

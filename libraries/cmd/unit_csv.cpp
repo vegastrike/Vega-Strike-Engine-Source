@@ -48,6 +48,7 @@
 #include "root_generic/lin_time.h"
 #include "cmd/unit_const_cache.h"
 #include "src/vs_math.h"
+#include "root_generic/vega_profile.h"
 #include "root_generic/vega_random.h"
 #include "src/universe.h"
 #include "vegadisk/vsfilesystem.h"
@@ -486,34 +487,54 @@ void AddLights(Unit *thus, Unit::XML &xml, const string &lights) {
 }
 
 static void ImportCargo(Unit *thus, const string &imports) {
+    START_PROFILE(ImportCargo);
     // Use boost::split and STL to parse imports string
-    if (imports.empty() || imports.size() < 5)
+    if (imports.empty() || imports.size() < 5) {
         return;
+    }
 
     // Remove outer braces if present
     std::string trimmed_imports = imports;
-    if (trimmed_imports.front() == '{' && trimmed_imports.back() == '}')
+    if (trimmed_imports.front() == '{' && trimmed_imports.back() == '}') {
         trimmed_imports = trimmed_imports.substr(1, trimmed_imports.size() - 2);
+    }
 
     std::vector<std::string> import_elements;
     boost::split(import_elements, trimmed_imports, boost::is_any_of("}{"), boost::token_compress_on);
 
-    for (const std::string& elem : import_elements) {
-        if (elem.size() < 3) continue; // skip empty or dummy
+    START_CUMULATIVE_PROFILE(import_each_element);
+    START_CUMULATIVE_PROFILE(calculations);
+    START_CUMULATIVE_PROFILE(import_part_list);
+    for (const std::string &elem : import_elements) {
+        START_CUMULATIVE_PROFILE_SEGMENT(import_each_element);
+        if (elem.size() < 3) {
+            continue;  // skip empty or dummy
+        }
 
+        START_CUMULATIVE_PROFILE_SEGMENT(calculations);
         std::vector<std::string> fields;
         boost::split(fields, elem, boost::is_any_of(";"));
 
-        if (fields.size() < 1) continue;
+        if (fields.empty()) {
+            continue;
+        }
 
-        std::string filename = fields[0];
-        double price = fields.size() > 1 ? atof(fields[1].c_str()) : 1;
-        double pricestddev = fields.size() > 2 ? atof(fields[2].c_str()) : 0;
-        double quant = fields.size() > 3 ? atof(fields[3].c_str()) : 1;
-        double quantstddev = fields.size() > 4 ? atof(fields[4].c_str()) : 0;
+        std::string const filename               = fields[0];
+        double const      price                  = fields.size() > 1 ? locale_aware_stod(fields[1], 1.0) : 1.0;
+        double const      price_std_deviation    = fields.size() > 2 ? locale_aware_stod(fields[2], 0.0) : 0.0;
+        double const      quant                  = fields.size() > 3 ? locale_aware_stod(fields[3], 1.0) : 1.0;
+        double const      quantity_std_deviation = fields.size() > 4 ? locale_aware_stod(fields[4], 0.0) : 0.0;
+        END_CUMULATIVE_PROFILE_SEGMENT(calculations);
 
-        thus->ImportPartList(filename, price, pricestddev, quant, quantstddev);
+        START_CUMULATIVE_PROFILE_SEGMENT(import_part_list);
+        thus->ImportPartList(filename, price, price_std_deviation, quant, quantity_std_deviation);
+        END_CUMULATIVE_PROFILE_SEGMENT(import_part_list);
+        END_CUMULATIVE_PROFILE_SEGMENT(import_each_element);
     }
+    END_CUMULATIVE_PROFILE(calculations);
+    END_CUMULATIVE_PROFILE(import_part_list);
+    END_CUMULATIVE_PROFILE(import_each_element);
+    END_PROFILE(ImportCargo);
 }
 
 static void AddCarg(Unit *thus, const string &cargo_text) {
@@ -693,7 +714,8 @@ void Unit::LoadRow(std::string unit_identifier, string modification, bool saved_
     upgrade_space.Load(unit_key);
 
     std::string cargo_import_string = UnitCSVFactory::GetVariable(unit_key, "Cargo_Import", std::string());
-    ImportCargo(this, cargo_import_string);     //if this changes change planet_generic.cpp
+    VS_LOG(trace, (boost::format("%1%: cargo_import_string: '%2%'") % __FUNCTION__ % cargo_import_string));
+    ImportCargo(this, cargo_import_string);     //if this changes, change planet_generic.cpp
 
     std::string cargo_string = UnitCSVFactory::GetVariable(unit_key, "Cargo", std::string());
     AddCarg(this, cargo_string);
