@@ -1,13 +1,11 @@
-name: 'MacOS-Release'
+name: macOS-Homebrew-CI
 permissions:
-  contents: write
+  contents: read
   pull-requests: read
 
 on:
-  release:
-    types:
-      - created
-      - edited
+  push:
+  pull_request:
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
@@ -16,7 +14,7 @@ jobs:
   build:
     name: Build
     runs-on: ${{ matrix.os }}
-    continue-on-error: true
+    continue-on-error: false
 
     defaults:
       run:
@@ -27,8 +25,16 @@ jobs:
       matrix:
         include:
           - os: macOS-15-intel
+            build-type: Debug
+            preset-name: macos-pie-enabled-debug
+            python-version: 3.14
+          - os: macOS-15-intel
             build-type: RelWithDebInfo
             preset-name: macos-pie-enabled-RelWithDebInfo
+            python-version: 3.14
+          - os: macOS-26-intel
+            build-type: Debug
+            preset-name: macos-pie-enabled-debug
             python-version: 3.14
           - os: macOS-26-intel
             build-type: RelWithDebInfo
@@ -43,6 +49,11 @@ jobs:
           python-version: ${{ matrix.python-version }}
           update-environment: false
 
+      # The following dependencies are already present within macOS-* images:
+      # macOS has a Developers Tools package from Apple that gets installed which
+      # provides some minimal functionality:
+      #   XCode (which uses CLang/LLVM)
+      #   git
       - name: Install the latest version of Bash so we can rely on it
         run: brew install bash
 
@@ -52,17 +63,9 @@ jobs:
           fetch-depth: 2
           submodules: false
 
-      - name: Extract tag name and short SHA
-        shell: bash
-        run: |
-          echo "TAG_NAME=$(echo ${GITHUB_REF#refs/tags/} | sed 's/\//_/g')" >> $GITHUB_ENV
-          echo "SHORT_SHA=`git rev-parse --short HEAD`" >> $GITHUB_ENV
-      - name: Test tag name and short SHA
-        run: |
-          echo "${TAG_NAME}"
-          echo "${SHORT_SHA}"
-
-      - name: Bootstrap, build and package
+      # Note: it might be good to use a step to detect where OpenAL-Soft is
+      # installed and set it to a GHA variable that can be consumed below
+      - name: Bootstrap, build and test
         env:
           BUILD_WITH_PYTHON_VERSION: ${{ matrix.python-version }}
           Python3_ROOT_DIR: ${{ steps.vega-py-setup.outputs.python-path }}
@@ -70,12 +73,19 @@ jobs:
           pythonLocation: ${{ steps.vega-py-setup.outputs.python-path }}
           PYTHONHOME: ""
           PYTHONPATH: ""
-          IS_RELEASE: 1
+          IS_RELEASE: 0
+          INSTALL_GTEST: 1
+          USE_GTEST: 1
+          INSTALL_SDL3: 0
+          INSTALL_SDL3_IMAGE: 0
+          GTEST_OUTPUT: xml
+          GTEST_COLOR: 1
+        working-directory: "${{ github.workspace }}"
         run: script/cibuild --preset-name="${{ matrix.preset-name }}" --build-type="${{ matrix.build-type }}"
 
-      - name: Upload the artifacts
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Upload test results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
         with:
-          token: "${{ secrets.GITHUB_TOKEN }}"
-          files: "packages/*.*"
+          name: test_results_xml
+          path: ${{github.workspace}}/build/test-results/**/*.xml
