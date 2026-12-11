@@ -128,7 +128,7 @@ brew install openal-soft freealut
 
 HOMEBREW_PREFIX="$(brew --prefix)"
 HOMEBREW_BIN="${HOMEBREW_PREFIX}/bin"
-HOMEBREW_PYTHON_BIN="$(brew --prefix python3@${BUILD_WITH_PYTHON_VERSION})/libexec/bin"
+HOMEBREW_PYTHON_BIN="$(brew --prefix python@${BUILD_WITH_PYTHON_VERSION})/libexec/bin"
 
 # NOTE: we do not support builds on MacOS ARM right now as there are some linker errors.
 #   Any help in making those work would be appreciated.

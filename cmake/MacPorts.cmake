@@ -25,9 +25,8 @@
 # along with Vega Strike.  If not, see <https://www.gnu.org/licenses/>.
 #
 
-SET(CMAKE_PREFIX_PATH "/opt/local")
-SET(Boost_INCLUDE_DIR "/opt/local/libexec/boost/1.87/include" CACHE STRING "Boost install directory")
-SET(Boost_DIR "/opt/local/libexec/boost/1.87/lib/cmake/Boost-1.87.0" CACHE STRING "Boost root directory")
+SET(Boost_INCLUDE_DIR "$ENV{CMAKE_PREFIX_PATH}/libexec/boost/1.92/include" CACHE STRING "Boost install directory")
+SET(Boost_DIR "$ENV{CMAKE_PREFIX_PATH}/libexec/boost/1.92/lib/cmake/Boost-1.92.0" CACHE STRING "Boost root directory")
 SET(CMAKE_FIND_FRAMEWORK "LAST")
 SET(CMAKE_FIND_APPBUNDLE "LAST")
 
@@ -37,7 +36,7 @@ SET(INSTALL_SDL3 OFF CACHE BOOL "Should we download and install SDL3 using Fetch
 SET(INSTALL_SDL3_IMAGE OFF CACHE BOOL "Should we download and install SDL3_image using FetchContent_MakeAvailable?" FORCE)
 
 # Is this correct?
-SET(MacPortsLibArchivePrefix CACHE "/opt/local/libarchive/")
+SET(MacPortsLibArchivePrefix CACHE "$ENV{CMAKE_PREFIX_PATH}/libarchive/")
 
 SET(LibArchive_INCLUDE_DIR "${MacPortsLibArchivePrefix}/include")
 SET(LibArchive_LIBRARY "${MacPortsLibArchivePrefix}/lib")

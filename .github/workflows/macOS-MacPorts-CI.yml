@@ -69,7 +69,7 @@ jobs:
           GTEST_OUTPUT: xml
           GTEST_COLOR: 1
         working-directory: "${{ github.workspace }}"
-      - run: script/test --preset_name="${preset_name}" --build_type="${build_type}"
+      - run: script/test --preset_name="${{ matrix.preset-name }}" --build-type="${{ matrix.build-type }}"
         env:
           CMAKE_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
           PYTHONUNBUFFERED: 1

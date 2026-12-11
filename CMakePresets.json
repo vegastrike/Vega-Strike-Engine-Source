@@ -764,12 +764,8 @@
           "value": "cmake/MacPorts.cmake",
           "type": "FILEPATH"
         },
-        "CMAKE_PREFIX_PATH": "/opt/local",
-        "Boost_INCLUDE_DIR": "/opt/local/libexec/boost/1.87/include",
-        "Boost_DIR": "/opt/local/libexec/boost/1.87/lib/cmake/Boost-1.87.0",
-        "CMAKE_FIND_FRAMEWORK": "LAST",
-        "INSTALL_GTEST": "OFF",
-        "USE_GTEST": "OFF"
+        "Boost_INCLUDE_DIR": "$env{CMAKE_PREFIX_PATH}/libexec/boost/1.92/include",
+        "Boost_DIR": "$env{CMAKE_PREFIX_PATH}/libexec/boost/1.92/lib/cmake/Boost-1.92.0"
       }
     },
     {
