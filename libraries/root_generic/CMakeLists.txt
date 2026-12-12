@@ -58,6 +58,7 @@ ADD_LIBRARY(vegastrike_root_generic STATIC
         universe_globals.cpp
         universe_globals.h
         universe_util_generic.cpp
+        vega_random.h
         vs_globals.cpp
         vs_globals.h
         xml_serializer.cpp
