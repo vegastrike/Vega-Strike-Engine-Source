@@ -31,7 +31,7 @@ SET(CMAKE_FIND_FRAMEWORK "LAST")
 SET(CMAKE_FIND_APPBUNDLE "LAST")
 
 # Is this correct?
-SET(MacPortsLibArchivePrefix CACHE "$ENV{CMAKE_PREFIX_PATH}/libarchive/")
+SET(MacPortsLibArchivePrefix CACHE FILEPATH "$ENV{CMAKE_PREFIX_PATH}/libarchive/")
 
 SET(LibArchive_INCLUDE_DIR "${MacPortsLibArchivePrefix}/include")
 SET(LibArchive_LIBRARY "${MacPortsLibArchivePrefix}/lib")
