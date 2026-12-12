@@ -2130,6 +2130,7 @@ namespace vega_config {
             bool print_request_docking = true;
             bool print_ship_type = true;
             bool projectile_means_missile = false;
+            bool radar_point_clouds = true;
             std::string radar_type = "WC";
             double radar_search_extra_radius_dbl = 1000.0;
         float radar_search_extra_radius_flt = 1000.0;

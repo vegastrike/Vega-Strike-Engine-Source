@@ -6501,6 +6501,11 @@ void vega_config::Configuration::load_config(const std::string& json_text) {
                 graphics.hud.projectile_means_missile = boost::json::value_to<bool>(*projectile_means_missile_value_ptr);
             }
 
+            const boost::json::value * radar_point_clouds_value_ptr = hud_object.if_contains("radar_point_clouds");
+            if (radar_point_clouds_value_ptr != nullptr) {
+                graphics.hud.radar_point_clouds = boost::json::value_to<bool>(*radar_point_clouds_value_ptr);
+            }
+
             const boost::json::value * radar_type_value_ptr = hud_object.if_contains("radar_type");
             if (radar_type_value_ptr != nullptr) {
                 graphics.hud.radar_type = boost::json::value_to<std::string>(*radar_type_value_ptr);
