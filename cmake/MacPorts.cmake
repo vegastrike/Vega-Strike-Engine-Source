@@ -25,7 +25,13 @@
 # along with Vega Strike.  If not, see <https://www.gnu.org/licenses/>.
 #
 
-SET(Boost_INCLUDE_DIR "$ENV{CMAKE_PREFIX_PATH}/libexec/boost/1.91/include" CACHE STRING "Boost install directory")
-SET(Boost_DIR "$ENV{CMAKE_PREFIX_PATH}/libexec/boost/1.91/lib/cmake/Boost-1.91.0" CACHE STRING "Boost root directory")
-SET(CMAKE_FIND_FRAMEWORK "LAST")
-SET(CMAKE_FIND_APPBUNDLE "LAST")
+IF (DEFINED ENV{MacPorts_PREFIX_PATH} AND NOT "$ENV{MacPorts_PREFIX_PATH}" STREQUAL "")
+    SET(CMAKE_PREFIX_PATH "$ENV{MacPorts_PREFIX_PATH}:${CMAKE_PREFIX_PATH}")
+ELSE ()
+    EXECUTE_PROCESS(COMMAND port -q prefix
+            OUTPUT_VARIABLE MacPortsPrefixOut
+            ERROR_VARIABLE MacPortsPrefixErr
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            COMMAND_ERROR_IS_FATAL ANY)
+    SET(CMAKE_PREFIX_PATH "${MacPortsPrefixOut}:${CMAKE_PREFIX_PATH}")
+ENDIF ()
