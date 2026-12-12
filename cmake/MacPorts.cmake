@@ -34,9 +34,3 @@ SET(INSTALL_GTEST ON CACHE BOOL "Should we download and install GTest and GMock 
 SET(USE_GTEST ON CACHE BOOL "Should we build and run the unit tests using GTest?" FORCE)
 SET(INSTALL_SDL3 OFF CACHE BOOL "Should we download and install SDL3 using FetchContent_MakeAvailable?" FORCE)
 SET(INSTALL_SDL3_IMAGE OFF CACHE BOOL "Should we download and install SDL3_image using FetchContent_MakeAvailable?" FORCE)
-
-# Is this correct?
-SET(MacPortsLibArchivePrefix CACHE FILEPATH "$ENV{CMAKE_PREFIX_PATH}/libarchive/")
-
-SET(LibArchive_INCLUDE_DIR "${MacPortsLibArchivePrefix}/include")
-SET(LibArchive_LIBRARY "${MacPortsLibArchivePrefix}/lib")
