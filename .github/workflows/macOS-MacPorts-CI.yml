@@ -52,13 +52,13 @@ jobs:
         with:
           parameters: '.github/parameters/setup-macports.yaml'
       - run: |
-          ln -s "$CMAKE_PREFIX_PATH/include/GL" "$CMAKE_PREFIX_PATH/include/OpenGL"
-          ln -s "$CMAKE_PREFIX_PATH/include/GL" "$CMAKE_PREFIX_PATH/include/GLUT"
+          ln -s "$MacPorts_PREFIX_PATH/include/GL" "$MacPorts_PREFIX_PATH/include/OpenGL"
+          ln -s "$MacPorts_PREFIX_PATH/include/GL" "$MacPorts_PREFIX_PATH/include/GLUT"
         env:
-          CMAKE_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
+          MacPorts_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
       - run: script/build --preset-name="${{ matrix.preset-name }}" --build-type="${{ matrix.build-type }}"
         env:
-          CMAKE_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
+          MacPorts_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
           PYTHONHOME: ""
           PYTHONPATH: ""
           IS_RELEASE: 0
@@ -71,7 +71,7 @@ jobs:
         working-directory: "${{ github.workspace }}"
       - run: script/test --preset_name="${{ matrix.preset-name }}" --build-type="${{ matrix.build-type }}"
         env:
-          CMAKE_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
+          MacPorts_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
           PYTHONUNBUFFERED: 1
           PYTHONDONTWRITEBYTECODE: 1
           PYTHONHOME: ""
