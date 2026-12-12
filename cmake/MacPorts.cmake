@@ -35,3 +35,6 @@ ELSE ()
             COMMAND_ERROR_IS_FATAL ANY)
     SET(CMAKE_PREFIX_PATH "${MacPortsPrefixOut}:${CMAKE_PREFIX_PATH}")
 ENDIF ()
+
+SET(Boost_INCLUDE_DIR "$ENV{MacPorts_PREFIX_PATH}/libexec/boost/1.91/include" CACHE FILEPATH "Boost install directory")
+SET(Boost_DIR "$ENV{MacPorts_PREFIX_PATH}/libexec/boost/1.91/lib/cmake/Boost-1.91.0" CACHE FILEPATH "Boost root directory")
