@@ -29,9 +29,3 @@ SET(Boost_INCLUDE_DIR "$ENV{CMAKE_PREFIX_PATH}/libexec/boost/1.91/include" CACHE
 SET(Boost_DIR "$ENV{CMAKE_PREFIX_PATH}/libexec/boost/1.91/lib/cmake/Boost-1.91.0" CACHE STRING "Boost root directory")
 SET(CMAKE_FIND_FRAMEWORK "LAST")
 SET(CMAKE_FIND_APPBUNDLE "LAST")
-
-# Is this correct?
-SET(MacPortsLibArchivePrefix CACHE FILEPATH "$ENV{CMAKE_PREFIX_PATH}/libarchive/")
-
-SET(LibArchive_INCLUDE_DIR "${MacPortsLibArchivePrefix}/include")
-SET(LibArchive_LIBRARY "${MacPortsLibArchivePrefix}/lib")
