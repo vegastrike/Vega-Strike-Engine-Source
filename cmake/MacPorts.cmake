@@ -36,7 +36,7 @@ SET(INSTALL_SDL3 OFF CACHE BOOL "Should we download and install SDL3 using Fetch
 SET(INSTALL_SDL3_IMAGE OFF CACHE BOOL "Should we download and install SDL3_image using FetchContent_MakeAvailable?" FORCE)
 
 # Is this correct?
-SET(MacPortsLibArchivePrefix CACHE "$ENV{CMAKE_PREFIX_PATH}/libarchive/")
+SET(MacPortsLibArchivePrefix CACHE FILEPATH "$ENV{CMAKE_PREFIX_PATH}/libarchive/")
 
 SET(LibArchive_INCLUDE_DIR "${MacPortsLibArchivePrefix}/include")
 SET(LibArchive_LIBRARY "${MacPortsLibArchivePrefix}/lib")
