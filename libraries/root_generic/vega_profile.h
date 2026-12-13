@@ -56,16 +56,15 @@ constexpr auto kThresholdDuration = 20ms;
  *
  * @param operation A unique identifier-like string matching the corresponding parameter of the start macro
  */
-#    define END_PROFILE(operation)                                                                                     \
-        const auto operation##_end_time = std::chrono::steady_clock::now();                                            \
-        {                                                                                                              \
-            const auto duration = std::chrono::duration<double>(operation##_end_time - operation##_start_time);        \
-            if (duration >= kThresholdDuration) {                                                                      \
-                const auto duration_in_seconds      = std::chrono::duration_cast<std::chrono::seconds>(duration);      \
-                const auto duration_in_microseconds = std::chrono::duration_cast<std::chrono::microseconds>(duration); \
-                VS_LOG(trace, (boost::format("%1$s: %2$s took %3$.3f microseconds (%4$.9f seconds)") % __FUNCTION__ %  \
-                               #operation % duration_in_microseconds.count() % duration_in_seconds.count()));          \
-            }                                                                                                          \
+#    define END_PROFILE(operation)                                                                                   \
+        const auto operation##_end_time = std::chrono::steady_clock::now();                                          \
+        {                                                                                                            \
+            const auto duration = std::chrono::duration<double>(operation##_end_time - operation##_start_time);      \
+            if (duration >= kThresholdDuration) {                                                                    \
+                const auto duration_in_nanoseconds = std::chrono::duration_cast<std::chrono::nanoseconds>(duration); \
+                VS_LOG(trace, (boost::format("%1%: %2% took %3% nanoseconds") % __FUNCTION__ % #operation %          \
+                               duration_in_nanoseconds.count()));                                                    \
+            }                                                                                                        \
         }
 #else
 #    define END_PROFILE(operation) \
@@ -108,20 +107,18 @@ constexpr auto kThresholdDuration = 20ms;
  *
  * @param operation A unique identifier-like string matching the corresponding parameter of the start macro
  */
-#    define END_CUMULATIVE_PROFILE_SEGMENT(operation)                                                                 \
-        const auto operation##_segment_end_time = std::chrono::steady_clock::now();                                   \
-        {                                                                                                             \
-            const auto segment_duration =                                                                             \
-                    std::chrono::duration<double>(operation##_segment_end_time - operation##_segment_start_time);     \
-            if (segment_duration >= kThresholdDuration) {                                                             \
-                const auto duration_in_seconds = std::chrono::duration_cast<std::chrono::seconds>(segment_duration);  \
-                const auto duration_in_microseconds =                                                                 \
-                        std::chrono::duration_cast<std::chrono::microseconds>(segment_duration);                      \
-                VS_LOG(trace,                                                                                         \
-                       (boost::format("%1$s: %2$s took %3$.3f microseconds (%4$.9f seconds) incrementally") %         \
-                        __FUNCTION__ % #operation % duration_in_microseconds.count() % duration_in_seconds.count())); \
-                operation##_cumulative_duration += segment_duration;                                                  \
-            }                                                                                                         \
+#    define END_CUMULATIVE_PROFILE_SEGMENT(operation)                                                             \
+        const auto operation##_segment_end_time = std::chrono::steady_clock::now();                               \
+        {                                                                                                         \
+            const auto segment_duration =                                                                         \
+                    std::chrono::duration<double>(operation##_segment_end_time - operation##_segment_start_time); \
+            if (segment_duration >= kThresholdDuration) {                                                         \
+                const auto duration_in_nanoseconds =                                                              \
+                        std::chrono::duration_cast<std::chrono::nanoseconds>(segment_duration);                   \
+                VS_LOG(trace, (boost::format("%1%: %2% took %3% nanoseconds incrementally") % __FUNCTION__ %      \
+                               #operation % duration_in_nanoseconds.count()));                                    \
+                operation##_cumulative_duration += segment_duration;                                              \
+            }                                                                                                     \
         }
 #else
 #    define END_CUMULATIVE_PROFILE_SEGMENT(operation) \
@@ -136,15 +133,12 @@ constexpr auto kThresholdDuration = 20ms;
  *
  * @param operation A unique identifier-like string matching the corresponding parameter of the start macro
  */
-#    define END_CUMULATIVE_PROFILE(operation)                                                                      \
-        if (operation##_cumulative_duration >= kThresholdDuration) {                                               \
-            const auto duration_in_seconds =                                                                       \
-                    std::chrono::duration_cast<std::chrono::seconds>(operation##_cumulative_duration);             \
-            const auto duration_in_microseconds =                                                                  \
-                    std::chrono::duration_cast<std::chrono::microseconds>(operation##_cumulative_duration);        \
-            VS_LOG(trace,                                                                                          \
-                   (boost::format("%1$s: %2$s took %3$.3f microseconds (%4$.9f seconds) overall") % __FUNCTION__ % \
-                    #operation % duration_in_microseconds.count() % duration_in_seconds.count()));                 \
+#    define END_CUMULATIVE_PROFILE(operation)                                                                   \
+        if (operation##_cumulative_duration >= kThresholdDuration) {                                            \
+            const auto duration_in_nanoseconds =                                                                \
+                    std::chrono::duration_cast<std::chrono::nanoseconds>(operation##_cumulative_duration);      \
+            VS_LOG(trace, (boost::format("%1%: %2% took %3% nanoseconds overall") % __FUNCTION__ % #operation % \
+                           duration_in_nanoseconds.count()));                                                   \
         }
 #else
 #    define END_CUMULATIVE_PROFILE(operation) \
