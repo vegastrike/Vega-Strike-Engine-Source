@@ -33,7 +33,8 @@
 #include "src/SharedPool.h"
 
 #include <string>
-#include "vegadisk/vsfilesystem.h"
+//#include "gfx/vsimage.h"
+//#include "vegadisk/vsfilesystem.h" this is included by gfxlib.h
 
 /**
  *  The texture class defines a method of loading bitmap textures
