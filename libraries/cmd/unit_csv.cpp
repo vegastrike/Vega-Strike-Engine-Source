@@ -506,16 +506,17 @@ static void ImportCargo(Unit *thus, const string &imports) {
     START_CUMULATIVE_PROFILE(calculations);
     START_CUMULATIVE_PROFILE(import_part_list);
     for (const std::string &elem : import_elements) {
-        START_CUMULATIVE_PROFILE_SEGMENT(import_each_element);
         if (elem.size() < 3) {
             continue;  // skip empty or dummy
         }
+        START_CUMULATIVE_PROFILE_SEGMENT(import_each_element);
 
         START_CUMULATIVE_PROFILE_SEGMENT(calculations);
         std::vector<std::string> fields;
         boost::split(fields, elem, boost::is_any_of(";"));
 
         if (fields.empty()) {
+            END_CUMULATIVE_PROFILE_SEGMENT(calculations);
             continue;
         }
 
