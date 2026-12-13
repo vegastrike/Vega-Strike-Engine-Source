@@ -3164,9 +3164,9 @@ void Unit::ImportPartList(const std::string &category, const double price, const
             cargo1.SetPrice(min_price);
         }
 
-        START_CUMULATIVE_PROFILE_SEGMENT(adding_cargo1);
         VS_LOG(trace, (boost::format("%1%: Adding cargo %2% with quantity %3% and price %4%") % __FUNCTION__ %
                        cargo1.GetName() % cargo1.GetQuantity() % cargo1.GetPrice()));
+        START_CUMULATIVE_PROFILE_SEGMENT(adding_cargo1);
         cargo_hold.AddCargo(this, cargo1, false);
         END_CUMULATIVE_PROFILE_SEGMENT(adding_cargo1);
         END_CUMULATIVE_PROFILE_SEGMENT(for_cargo_in_cargo_list);
