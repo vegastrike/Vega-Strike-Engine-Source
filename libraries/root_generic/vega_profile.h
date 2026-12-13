@@ -50,7 +50,7 @@ constexpr auto kThresholdDuration = 20ms;
         const auto operation##_end_time = std::chrono::steady_clock::now();                                            \
         {                                                                                                              \
             const auto duration = std::chrono::duration<double>(operation##_end_time - operation##_start_time);        \
-            if (duration.count() >= kThresholdDuration) {                                                              \
+            if (duration >= kThresholdDuration) {                                                                      \
                 const auto duration_in_seconds      = std::chrono::duration_cast<std::chrono::seconds>(duration);      \
                 const auto duration_in_microseconds = std::chrono::duration_cast<std::chrono::microseconds>(duration); \
                 VS_LOG(trace, (boost::format("%1$s: %2$s took %3$.3f microseconds (%4$.9f seconds)") % __FUNCTION__ %  \
@@ -104,17 +104,15 @@ constexpr auto kThresholdDuration = 20ms;
 #endif
 
 #ifdef LOG_TIME_TAKEN_DETAILS
-#    define END_CUMULATIVE_PROFILE(operation)                                                                          \
-        {                                                                                                              \
-            if (cumulative_duration >= kThresholdDuration) {                                                           \
-                const auto duration_in_seconds =                                                                       \
-                        std::chrono::duration_cast<std::chrono::seconds>(operation##_cumulative_duration);             \
-                const auto duration_in_microseconds =                                                                  \
-                        std::chrono::duration_cast<std::chrono::microseconds>(operation##_cumulative_duration);        \
-                VS_LOG(trace,                                                                                          \
-                       (boost::format("%1$s: %2$s took %3$.3f microseconds (%4$.9f seconds) overall") % __FUNCTION__ % \
-                        #operation % duration_in_microseconds.count() % duration_in_seconds.count()));                 \
-            }                                                                                                          \
+#    define END_CUMULATIVE_PROFILE(operation)                                                                      \
+        if (operation##_cumulative_duration >= kThresholdDuration) {                                               \
+            const auto duration_in_seconds =                                                                       \
+                    std::chrono::duration_cast<std::chrono::seconds>(operation##_cumulative_duration);             \
+            const auto duration_in_microseconds =                                                                  \
+                    std::chrono::duration_cast<std::chrono::microseconds>(operation##_cumulative_duration);        \
+            VS_LOG(trace,                                                                                          \
+                   (boost::format("%1$s: %2$s took %3$.3f microseconds (%4$.9f seconds) overall") % __FUNCTION__ % \
+                    #operation % duration_in_microseconds.count() % duration_in_seconds.count()));                 \
         }
 #else
 #    define END_CUMULATIVE_PROFILE(operation) \
