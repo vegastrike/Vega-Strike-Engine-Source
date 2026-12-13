@@ -3087,12 +3087,6 @@ bool myless(const Cargo &a, const Cargo &b) {
     return a < b;
 }
 
-void Unit::ImportPartList(const std::string &category, const float price, const float price_deviation,
-                          const float quantity, const float quantity_deviation) {
-    ImportPartList(category, static_cast<double>(price), static_cast<double>(price_deviation),
-                   static_cast<double>(quantity), static_cast<double>(quantity_deviation));
-}
-
 void Unit::ImportPartList(const std::string &category, const double price, const double price_deviation,
                           const double quantity, const double quantity_deviation) {
     START_PROFILE(ImportPartList);
