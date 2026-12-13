@@ -498,9 +498,11 @@ void SphereDisplay::DrawMeshCloud(const Sensor &sensor,
             ++drawn;
         }
         END_CUMULATIVE_PROFILE_SEGMENT(mesh_points_sampling);
-        VS_LOG(trace, (boost::format("%1%: %2% points drawn") % __FUNCTION__ % drawn));
     }
     END_CUMULATIVE_PROFILE(mesh_points_sampling);
+    if (mesh_points_sampling_cumulative_duration >= kThresholdDuration) {
+        VS_LOG(trace, (boost::format("%1%: %2% points drawn") % __FUNCTION__ % drawn));
+    }
 }
 
 void SphereDisplay::DrawTargetMarker(const Vector &position, const GFXColor &color, float trackSize) {
