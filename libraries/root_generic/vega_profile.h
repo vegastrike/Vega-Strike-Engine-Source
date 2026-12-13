@@ -41,7 +41,8 @@ constexpr auto kThresholdDuration = 20ms;
 /**
  * Starts a block of code in which you want to profile (time) an operation
  *
- * @param operation A unique identifier-like string that describes the operation being profiled
+ * @param operation Beginning of a unique identifier that describes the operation being profiled (it's stringified and
+ * pasted, and may not repeat in the same scope)
  */
 #    define START_PROFILE(operation) const auto operation##_start_time = std::chrono::steady_clock::now()
 #else
@@ -54,7 +55,7 @@ constexpr auto kThresholdDuration = 20ms;
 /**
  * Concludes a block of code that is being profiled (timed). Logs the time taken if >= 20 ms
  *
- * @param operation A unique identifier-like string matching the corresponding parameter of the start macro
+ * @param operation A unique identifier-type string matching the corresponding parameter of the start macro
  */
 #    define END_PROFILE(operation)                                                                                   \
         const auto operation##_end_time = std::chrono::steady_clock::now();                                          \
@@ -76,7 +77,8 @@ constexpr auto kThresholdDuration = 20ms;
 /**
  * Starts a block of code in which you want to profile (time) a certain repeated operation
  *
- * @param operation A unique identifier-like string that describes the operation being profiled
+ * @param operation Beginning of a unique identifier that describes the operation being profiled (it's stringified and
+ * pasted, and may not repeat in the same scope)
  */
 #    define START_CUMULATIVE_PROFILE(operation) \
         auto operation##_cumulative_duration = std::chrono::duration<double>(0.0)
@@ -90,7 +92,8 @@ constexpr auto kThresholdDuration = 20ms;
 /**
  * Starts an individual code segment to profile (time) an individual operation as part of a larger cumulative block
  *
- * @param operation A unique identifier-like string matching the corresponding parameter of the start macro
+ * @param operation Beginning of a unique identifier that describes the operation being profiled (it's stringified and
+ * pasted, and may not repeat in the same scope)
  */
 #    define START_CUMULATIVE_PROFILE_SEGMENT(operation) \
         const auto operation##_segment_start_time = std::chrono::steady_clock::now()
@@ -105,7 +108,7 @@ constexpr auto kThresholdDuration = 20ms;
  * Concludes an individual code segment to profile (time) an individual operation as part of a larger cumulative block.
  * Logs the time taken if >= 20 ms
  *
- * @param operation A unique identifier-like string matching the corresponding parameter of the start macro
+ * @param operation A unique identifier-type string matching the corresponding parameter of the start macro
  */
 #    define END_CUMULATIVE_PROFILE_SEGMENT(operation)                                                             \
         const auto operation##_segment_end_time = std::chrono::steady_clock::now();                               \
@@ -131,7 +134,7 @@ constexpr auto kThresholdDuration = 20ms;
  * Concludes a block of code in which a certain repeated operation is being profiled (timed). Logs the time taken if >=
  * 20 ms
  *
- * @param operation A unique identifier-like string matching the corresponding parameter of the start macro
+ * @param operation A unique identifier-type string matching the corresponding parameter of the start macro
  */
 #    define END_CUMULATIVE_PROFILE(operation)                                                                   \
         if (operation##_cumulative_duration >= kThresholdDuration) {                                            \
