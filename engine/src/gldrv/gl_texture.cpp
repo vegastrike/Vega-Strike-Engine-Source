@@ -861,7 +861,7 @@ GFXBOOL /*GFXDRVAPI*/ GFXTransferTexture(unsigned char *buffer,
 #endif
                 textures.at(handle).height = textures.at(handle).iheight;
                 textures.at(handle).width = textures.at(handle).iwidth;
-                START_PROFILE(down_sample_texture);;
+                START_PROFILE(down_sample_texture);
                 DownSampleTexture(&tempbuf,
                         buffer,
                         textures.at(handle).height,
