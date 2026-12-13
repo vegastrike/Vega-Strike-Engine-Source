@@ -213,7 +213,6 @@ void ProcessJoystick(int whichplayer) {
                         (*handler->function)(handler->data, RELEASE);
                     }
                     *state = UP;
-                    // VS_LOG(trace, (boost::format("Player [%1%] JS Button Up %2%") % i % j));
                 }
                 (*handler->function)(handler->data, *state);
             }
