@@ -56,6 +56,7 @@ protected:
     void DrawTrack(const Sensor &, const ViewArea &, const Track &, bool negate_z = false);
     void DrawBody(const Sensor &, const ViewArea &, const Track &, bool negate_z);
     void DrawMeshCloud(const Sensor &, const ViewArea &, const Track &, bool negate_z);
+    void ApplySensingError(const Sensor &, const Track &, Vector &position);
     void DrawTargetMarker(const Vector &, const GFXColor &, float);
 
 protected:
