@@ -205,7 +205,7 @@ WRAPPED0(int, numCargo,
 WRAPPED1(bool, IsCleared, UnitWrapper, dockingunit,
 false )
 voidWRAPPED5( ImportPartList, std::string, category,
-float, price, float, pricedev, float, quantity, float, quantdev )
+double, price, double, pricedev, double, quantity, double, quantdev )
 WRAPPED1(bool, RequestClearance, UnitWrapper, dockingunit,
 false )
 WRAPPED1(bool, isDocked, UnitWrapper, dockingUnit,
@@ -325,4 +325,3 @@ EXPORT_UTIL3(float, PercentOperational, std::string, name, std::string, category
 WRAPPED1( Vector, MountPercentOperational,
 int, whichMount, Vector( -1.0f, -1.0f, -1.0f ))
 #endif // (WHICH_UNIT_EXPORT_NUMBER == 1) || (WHICH_UNIT_EXPORT_NUMBER == 2)
-
