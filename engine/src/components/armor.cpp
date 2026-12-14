@@ -197,4 +197,10 @@ void Armor::SetMassAndHull(const double mass, const double hull) {
     ship_hull = hull;
 }
 
+void Armor::Replace() {
+    for(auto& facet : facets) {
+        facet.ReplaceFully();
+    }
+}
+
 Armor::~Armor() = default;

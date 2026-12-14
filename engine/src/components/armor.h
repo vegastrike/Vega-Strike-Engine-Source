@@ -65,6 +65,7 @@ public:
 
     bool Damaged() const override;
     void Repair() override;
+    void Replace() override;
 
     void SetMassAndHull(const double mass, const double hull);
 

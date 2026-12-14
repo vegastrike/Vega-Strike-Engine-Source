@@ -875,17 +875,7 @@ void Unit::LoadRow(std::string unit_identifier, string modification, bool saved_
     this->num_chunks = UnitCSVFactory::GetVariable(unit_key, "Num_Chunks", 0);
 
     // Add integral components
-    std::string upgrades = UnitCSVFactory::GetVariable(unit_key, "Upgrades", std::string());
-
-    if(upgrades.empty()) {
-        upgrades = "{hull;upgrades/integral;12000;1;0.1;0.1;1;1;@cargo/hull_patches.image@The ship's hull.;0;1}\
-                    {afterburner;upgrades/integral;2000;1;0.1;0.1;1;1;@upgrades/afterburner_generic.image@Engine overdrive. Increases thrust at the expense of decreased fuel efficiency.;0;1}\
-                    {drive;upgrades/integral;6000;1;0.1;0.1;1;1;@upgrades/afterburner_generic.image@The ship's engine.;0;1}\
-                    {ftl_drive;upgrades/integral;4500;1;0.1;0.1;1;1;@upgrades/jump_drive.image@The ship's faster than light engine.;0;1}";
-    }
-        
-    AddCarg(this, upgrades);
-    
+    RemoveLegacyIntegralItems();
 
     GenerateHudText(getDamageColor);
 }

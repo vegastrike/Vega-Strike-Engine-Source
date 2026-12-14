@@ -31,7 +31,7 @@
 # along with Vega Strike. If not, see <https://www.gnu.org/licenses/>.
 
 
-CMAKE_MINIMUM_REQUIRED(VERSION 3.21 FATAL_ERROR)
+CMAKE_MINIMUM_REQUIRED(VERSION 3.21...4.3 FATAL_ERROR)
 
 IF (POLICY CMP0054)
     CMAKE_POLICY(SET CMP0054 NEW)
@@ -45,6 +45,10 @@ ENDIF ()
 # We should do something about it instead.
 IF (POLICY CMP0102)
     CMAKE_POLICY(SET CMP0102 OLD)
+ENDIF ()
+
+IF (POLICY CMP0156)
+    CMAKE_POLICY(SET CMP0156 NEW)
 ENDIF ()
 
 IF (POLICY CMP0167)
@@ -113,6 +117,10 @@ PROJECT(Vega_Strike
     CXX C
 )
 
+# Force-unset or disable find debug modes globally
+SET(CMAKE_FIND_DEBUG_MODE OFF CACHE BOOL "Disable verbose find logs" FORCE)
+SET(CMAKE_VERBOSE_MAKEFILE OFF FORCE)
+
 MESSAGE("== Vega Strike Version: ${VEGASTRIKE_VERSION_LONG_STR}")
 
 SET(CMAKE_CXX_STANDARD 14)
@@ -134,13 +142,21 @@ ADD_COMPILE_OPTIONS("$<$<CXX_COMPILER_ID:MSVC>:/FI${Vega_Strike_BINARY_DIR}/engi
                     "$<$<CXX_COMPILER_ID:MSVC>:/wd4244>"
                     "$<$<CXX_COMPILER_ID:MSVC>:/wd4267>"
                     "$<$<CXX_COMPILER_ID:MSVC>:/wd4305>"
-                    "$<$<AND:$<CXX_COMPILER_ID:MSVC>,$<CONFIG:Debug>>:/Z7>"
 )
+SET(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
 # for DEBUG remove all optimizations
 ADD_LINK_OPTIONS(
-        "$<$<AND:$<CXX_COMPILER_ID:MSVC>,$<CONFIG:Debug>>:/DEBUG>"
-        "$<$<AND:$<CXX_COMPILER_ID:MSVC>,$<CONFIG:RelWithDebInfo>>:/DEBUG>"
+        "$<$<AND:$<CXX_COMPILER_ID:MSVC>,$<CONFIG:Debug,RelWithDebInfo>>:/DEBUG>"
 )
+IF (WIN32)
+    ADD_LINK_OPTIONS(
+            # Increase Windows stack size to 8 MB (matching Linux default) to prevent stack overflow
+            # during deep call chains in game initialization. The reserve is virtual address space;
+            # only touched pages are committed to physical memory, so the cost is minimal.
+            "$<$<CXX_COMPILER_ID:MSVC>:/STACK:8388608,1024>"
+            "$<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>>:-Wl,--stack,8388608>"
+    )
+ENDIF ()
 ADD_COMPILE_OPTIONS("$<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>>:-pipe>"
         "$<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>>:-Wall>"
         "$<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>>:-fvisibility=hidden>"
@@ -327,7 +343,7 @@ ENDIF (Python3_FOUND)
 # Note: we now use Cmake 3.21 and Boost 1.75.
 MESSAGE(STATUS "From now on, always using System Boost (ver. 1.75 or higher)")
 SET(BOOST_PYTHON_COMPONENT "python${Python3_VERSION_MAJOR}${Python3_VERSION_MINOR}")
-FIND_PACKAGE(Boost COMPONENTS ${BOOST_PYTHON_COMPONENT} json log log_setup date_time filesystem thread chrono atomic program_options REQUIRED)
+FIND_PACKAGE(Boost COMPONENTS ${BOOST_PYTHON_COMPONENT} json log log_setup date_time filesystem thread chrono atomic program_options REQUIRED OPTIONAL_COMPONENTS exception)
 MESSAGE(STATUS "Found System Boost version ${Boost_MAJOR_VERSION}.${Boost_MINOR_VERSION}.${Boost_SUBMINOR_VERSION}")
 SET(BOOST_PYTHON_NO_PY_SIGNATURES 1)
 
