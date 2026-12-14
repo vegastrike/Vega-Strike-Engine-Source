@@ -43,13 +43,13 @@ public:
     static int left;
     static int right;
 
-    int mass;
-    int hull;
+    double ship_mass = 1;
+    double ship_hull = 1;
 
     Armor();
 
     // Component Methods
-    void Load(std::string unit_key, int mass, int hull);
+    void Load(std::string unit_key) override;
 
     void SaveToCSV(std::map<std::string, std::string>& unit) const override;
 
@@ -65,6 +65,8 @@ public:
 
     bool Damaged() const override;
     void Repair() override;
+
+    void SetMassAndHull(const double mass, const double hull);
 
     ~Armor() override;
 };
