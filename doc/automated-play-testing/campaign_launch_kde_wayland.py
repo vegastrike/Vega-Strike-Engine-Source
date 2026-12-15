@@ -18,7 +18,6 @@ Options:
     --target DIR        Path to Assets-Production directory (default: auto-detect)
     --binary PATH       Path to vegastrike-engine binary (default: ./bin/vegastrike-engine)
     --debug LEVEL       Debug level 0-3 (default: 2)
-    --display NUM       X11 display number (default: 0)
     --timeout SECS      Max seconds to wait for game exit (default: 120)
     --verbose           Print detailed progress
     --kdotool-path      Path to folder containing kdotool, if not installed at the system level
@@ -92,8 +91,6 @@ def main():
                         help='Path to vegastrike-engine binary')
     parser.add_argument('--debug', type=int, default=2,
                         help='Debug level 0-3 (default: 2)')
-    parser.add_argument('--display', type=int, default=0,
-                        help='X11 display number (default: 0)')
     parser.add_argument('--timeout', type=int, default=120,
                         help='Max seconds to wait for game exit (default: 120)')
     parser.add_argument('--verbose', action='store_true',
@@ -145,13 +142,12 @@ def main():
     if args.verbose:
         print("\n=== Step 1: Starting Vega Strike ===")
 
-    env = os.environ.copy()
     game_proc = subprocess.Popen(
         [args.binary, '--target', args.target, f'--debug={args.debug}'],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
         text=True,
-        env=env
+        env=os.environ.copy()
     )
 
     # Wait for the game to start and load
@@ -216,7 +212,11 @@ def main():
             print(f"Screen bounds (logical): {screen_width}, {screen_height}")
 
         # Verify we're on the Main Menu screen by looking for "Campaign" text
-        verify_screen_single(screenshot_path, "Campaign", "Main Menu", verbose=args.verbose)
+        if not verify_screen_single(screenshot_path, "Campaign", "Main Menu", verbose=args.verbose):
+            print(f"ERROR: Could not verify Main Menu screen")
+            game_proc.kill()
+            game_proc.wait()
+            return 1
 
         # Find the Campaign button via OCR in the upper portion of the letterboxed area.
         # The Main Menu is letterboxed to 1.33:1. The Campaign button is in the upper
@@ -343,7 +343,7 @@ def main():
             if take_screenshot(check_screenshot_path, active_window_only=True, verbose=args.verbose):
                 # Check if we are still on the Intro Monologue screen
                 still_intro = verify_screen(
-                    screenshot_path,
+                    check_screenshot_path,
                     {"---Intro", "--Intro", "~-Intro"},
                     "Intro Monologue (title)", verbose=args.verbose
                 )
@@ -376,7 +376,7 @@ def main():
     max_hangar_wait = 60
     hangar_loaded = False
     for waited in range(0, max_hangar_wait + 5, 5):
-        time.sleep(5 if waited == 0 else 5)
+        time.sleep(5)
         geom = refresh_window_geometry(window_id, args.verbose)
         if not geom:
             print("ERROR: Could not refresh window geometry")
@@ -496,10 +496,9 @@ def main():
                 game_proc.wait()
                 return 1
 
-        if launch_x is not None:
-            launch_x += args.x_adjust
-            launch_y += args.y_adjust
-            click_at_position(launch_x, launch_y, screen_width, screen_height, args.verbose)
+        launch_x += args.x_adjust
+        launch_y += args.y_adjust
+        click_at_position(launch_x, launch_y, screen_width, screen_height, args.verbose)
 
     finally:
         if os.path.exists(screenshot_path):
@@ -516,7 +515,17 @@ def main():
     try:
         if args.verbose:
             print("Taking screenshot after launch...")
-        take_screenshot(space_screenshot, active_window_only=True, verbose=args.verbose)
+        if not take_screenshot(space_screenshot, active_window_only=True, verbose=args.verbose):
+            print("ERROR: Could not take screenshot after launch")
+            game_proc.kill()
+            game_proc.wait()
+            return 1
+
+        if not verify_screen_single(space_screenshot, "Welcome to Vega Strike!", "After Launch", verbose=args.verbose):
+            print("ERROR: Could not verify screenshot after launch")
+            game_proc.kill()
+            game_proc.wait()
+            return 1
     finally:
         if os.path.exists(space_screenshot):
             os.unlink(space_screenshot)

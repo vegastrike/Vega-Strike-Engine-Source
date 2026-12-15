@@ -127,7 +127,7 @@ All input is handled by `dotool` (mouse movement and clicking) and `kdotool` (wi
 
 1. **OCR is the primary button-finding method** — Tesseract reliably detects button labels ("Campaign", "Continue", "Quit") in the letterboxed menu area. Calculated design coordinates serve as a fallback.
 
-2. **Levenshtein fuzzy matching for OCR** — instead of exact string comparison, all OCR-based text matching uses Levenshtein (edit) distance with a threshold of ≤2 (`OCR_LEVENSHTEIN_THRESHOLD`). This means OCR misreads like "Launch" → "Paunch" or "---Intro" → "--Intro" are handled automatically without needing explicit fallback strings. The `levenshtein_distance` package (available in the project virtualenv) provides the `Levenshtein(target, actual).distance()` call.
+2. **Levenshtein fuzzy matching for OCR** — instead of exact string comparison, all OCR-based text matching uses Levenshtein edit distance. This means OCR misreads like "Launch" → "Paunch" or "---Intro" → "--Intro" are handled automatically without needing explicit fallback strings. The `levenshtein_distance` package (available in the project virtualenv) provides the `Levenshtein(target, actual).distance()` call.
 
 3. **Multi-string OCR search** — functions like `find_button_via_ocr()` and `verify_screen()` accept a `set[str]` of target texts. Each target is checked independently via Levenshtein distance, so semantically different words (e.g., "Yes" vs "Ok" vs "Confirm" in confirmation dialogs) and context-dependent phrases (e.g., "Landing Center" vs "Launch" vs "Main Concourse" in the hangar) are all matched in one OCR pass.
 

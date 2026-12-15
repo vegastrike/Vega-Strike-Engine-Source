@@ -21,10 +21,13 @@ import pytesseract
 from PIL import Image
 from PIL.ImageFile import ImageFile
 
+CLEAN_WORD_STRIP_OUT = '.,;:!?()[]{}"\'\'-'
+
 # Maximum Levenshtein distance for OCR fuzzy matching.
 # OCR may misread characters (e.g., "Launch" → "Paunch"); a distance of 2
 # allows for two character substitutions, insertions, or deletions.
-OCR_LEVENSHTEIN_THRESHOLD: int = 2
+OCR_MAX_EDIT_DISTANCE: int = 2
+OCR_SHORT_WORD_THRESHOLD: int = 5
 
 POSITION_RE: Pattern[str] = re.compile(r'^ {2}Position: (\d+)(?:\.\d+)?,(\d+)(?:\.\d+)?$')
 GEOMETRY_RE: Pattern[str] = re.compile(r'^ {2}Geometry: (\d+)(?:\.\d+)?x(\d+)(?:\.\d+)?$')
@@ -63,7 +66,7 @@ def take_screenshot(path: str, active_window_only: bool, verbose: bool = False) 
     if active_window_only:
         command_string = f'spectacle --activewindow --background --nonotify --output {path} 2>/dev/null'
     else:
-        command_string = f'spectacle --fullscreen --background (background, no GUI) --nonotify --output {path} 2>/dev/null'
+        command_string = f'spectacle --fullscreen --background --nonotify --output {path} 2>/dev/null'
     out, rc = run_cmd(command_string)
     if rc != 0:
         if verbose:
@@ -160,7 +163,7 @@ def get_window_geometry(window_id: str, verbose: bool = False) -> tuple[int, int
     return int(window_x), int(window_y), int(window_width), int(window_height)
 
 
-def ocr_text_via_command_lina(screenshot_path: str, verbose: bool = False) -> str:
+def ocr_text_via_command_line(screenshot_path: str, verbose: bool = False) -> str:
     """Run Tesseract OCR on a screenshot and return the detected text.
 
     Returns the detected text as a string, or empty string on failure.
@@ -187,10 +190,32 @@ def ocr_text_via_command_lina(screenshot_path: str, verbose: bool = False) -> st
         return ""
 
 
+class TextFoundWhere:
+    def __init__(self, text: str, left: int, top: int, width: int, height: int) -> None:
+        self.text = text
+        self.left = left
+        self.top = top
+        self.width = width
+        self.height = height
+
+    def __str__(self) -> str:
+        return f"'{self.text}'@({self.left},{self.top})"
+
+    def __repr__(self) -> str:
+        cls = self.__class__.__name__
+        return f"{cls}(text={self.text}, left={self.left!r}, top={self.top!r}, width={self.width!r}, height={self.height!r})"
+
+    def __eq__(self, other: object) -> bool:
+        return self.__class__ == other.__class__ and self.text == other.text and self.left == other.left and self.top == other.top and self.width == other.width and self.height == other.height
+
+    def __hash__(self) -> int:
+        return hash((self.text, self.left, self.top, self.width, self.height))
+
+
 def find_button_via_ocr(screenshot_path: str, button_texts: set[str], window_x: int = 0, window_y: int = 0, window_width: int = 0, window_height: int = 0, crop_x_starting_percent: float | int = 0, crop_y_starting_percent: float | int = 0, crop_x_ending_percent: float | int = 100, crop_y_ending_percent: float | int = 100, main_menu: bool = False, verbose: bool = False) -> tuple[int, int] | None:
     """
     Find a button with any of the specified texts in the specified area of the screenshot and
-    return its absolute screen coordinates.  Uses Levenshtein distance (≤{OCR_LEVENSHTEIN_THRESHOLD})
+    return its absolute screen coordinates.  Uses Levenshtein distance (≤{OCR_MAX_EDIT_DISTANCE})
     per target so that OCR misreads (e.g., "Launch" read as "Paunch") still match.
 
     On Wayland with HiDPI scaling, the screenshot may be at a different resolution than
@@ -243,35 +268,28 @@ def find_button_via_ocr(screenshot_path: str, button_texts: set[str], window_x: 
     # Use Tesseract to find word-level bounding boxes
     data: bytes | str | dict[Any, Any] | Any = pytesseract.image_to_data(cropped, output_type=pytesseract.Output.DICT)
 
-    # Debug: show all detected words
+    all_ocr_words: list[TextFoundWhere] = []
+    for i, ocr_word in enumerate(data['text']):
+        t = ocr_word.strip()
+        if t:
+            all_ocr_words.append(TextFoundWhere(t, int(data['left'][i]), int(data['top'][i]), int(data['width'][i]), int(data['height'][i])))
     if verbose:
-        all_words: list[Any] = []
-        for i, text in enumerate(data['text']):
-            t = text.strip()
-            if t:
-                all_words.append(f"{t}@({data['left'][i]},{data['top'][i]})")
-        print(f"OCR words in cropped region: {all_words}")
+        print(f"OCR words in cropped region: {all_ocr_words}")
 
     # Build a list of lowercased target texts for iteration
-    target_texts: list[str] = [t.lower() for t in button_texts]
+    list_of_strings_to_search_for: list[str] = [t.lower() for t in button_texts]
+    set_of_strings_to_search_for: set[str] = set(list_of_strings_to_search_for)
 
     # Look for any of the specified button texts in the detected words using
     # Levenshtein distance.  OCR may misread characters (e.g., "Launch" → "Paunch"),
     # so we accept any detected word whose edit distance from any target is ≤ the threshold.
-    for i, text in enumerate(data['text']):
-        text_stripped: str = text.strip()
-        if not text_stripped:
-            continue
-        matched_target = None
-        for target in target_texts:
-            if levenshtein_distance.Levenshtein(target, text_stripped.lower()).distance() <= OCR_LEVENSHTEIN_THRESHOLD:
-                matched_target = target
-                break
+    for ocr_word in all_ocr_words:
+        matched_target = fuzzy_match_search_in_single(set_of_strings_to_search_for, ocr_word.text, exact_match=False, clean_words=True, step_label=step_label)
         if matched_target is not None:
-            word_x: int = int(data['left'][i])
-            word_y: int = int(data['top'][i])
-            word_w: int = int(data['width'][i])
-            word_h: int = int(data['height'][i])
+            word_x: int = ocr_word.left
+            word_y: int = ocr_word.top
+            word_w: int = ocr_word.width
+            word_h: int = ocr_word.height
 
             # Map crop-relative OCR position to screenshot-space pixel coordinates.
             button_center_x_in_screenshot: int = crop_x_start + word_x + word_w // 2
@@ -309,6 +327,111 @@ def find_button_via_ocr(screenshot_path: str, button_texts: set[str], window_x: 
     if verbose:
         print(f"Warning: None of the button texts found in screenshot: {button_texts}")
     return None
+
+
+def fuzzy_match_search_in_single(strings_to_search_for: set[str], string_to_search_in: str, exact_match: bool = False, clean_words: bool = False, step_label: str = "") -> str | None:
+    strings_to_search_for_internal = [t.lower() for t in strings_to_search_for]
+    if clean_words:
+        strings_to_search_for_internal = [t.strip(CLEAN_WORD_STRIP_OUT) for t in strings_to_search_for_internal]
+    string_to_search_in_internal = string_to_search_in.lower()
+    if clean_words:
+        string_to_search_in_internal = string_to_search_in_internal.strip(CLEAN_WORD_STRIP_OUT)
+
+    for string_to_search_for in strings_to_search_for_internal:
+        if exact_match:
+            edit_distance_threshold = 0
+        elif len(string_to_search_for) < OCR_SHORT_WORD_THRESHOLD:
+            edit_distance_threshold = 1
+        else:
+            edit_distance_threshold = OCR_MAX_EDIT_DISTANCE
+
+        if levenshtein_distance.Levenshtein(string_to_search_for, string_to_search_in_internal).distance() <= edit_distance_threshold:
+            if verbose:
+                print(f"'{step_label}': '{string_to_search_for}' found in '{string_to_search_in}'")
+            return string_to_search_for
+
+    if verbose:
+        print(f"'{step_label}': none of [{strings_to_search_for}] found in '{string_to_search_in}'")
+    return None
+
+
+def fuzzy_match_search_for_single(string_to_search_for: str, strings_to_search_in: list[str], exact_match: bool = False, clean_words: bool = False, step_label: str = "") -> str | None:
+    string_to_search_for_internal = string_to_search_for.lower()
+    if clean_words:
+        string_to_search_for_internal = string_to_search_for_internal.strip(CLEAN_WORD_STRIP_OUT)
+    strings_to_search_in_internal = [t.lower() for t in strings_to_search_in]
+    if clean_words:
+        strings_to_search_in_internal = [t.strip(CLEAN_WORD_STRIP_OUT) for t in strings_to_search_in_internal]
+
+    if exact_match:
+        edit_distance_threshold = 0
+    elif len(string_to_search_for_internal) < OCR_SHORT_WORD_THRESHOLD:
+        edit_distance_threshold = 1
+    else:
+        edit_distance_threshold = OCR_MAX_EDIT_DISTANCE
+
+    for string_to_search_in in strings_to_search_in_internal:
+        if levenshtein_distance.Levenshtein(string_to_search_for_internal, string_to_search_in).distance() <= edit_distance_threshold:
+            if verbose:
+                print(f"'{step_label}': '{string_to_search_for}' found in '{string_to_search_in}'")
+            return string_to_search_in
+
+    if verbose:
+        print(f"'{step_label}': '{string_to_search_for}' not found in [{strings_to_search_in}]")
+    return None
+
+
+def fuzzy_match_search_multi(strings_to_search_for: set[str], strings_to_search_in: list[str], exact_match: bool = False, clean_words: bool = False, step_label: str = "") -> bool:
+    # Split the full input (both strings to search for and strings to search in) into clean words (punctuation stripped).
+    strings_to_search_for_internal = [t.lower() for t in strings_to_search_for]
+    if clean_words:
+        strings_to_search_for_internal = [t.strip(CLEAN_WORD_STRIP_OUT) for t in strings_to_search_for_internal]
+    strings_to_search_in_internal = [t.lower() for t in strings_to_search_in]
+    if clean_words:
+        strings_to_search_in_internal = [t.strip(CLEAN_WORD_STRIP_OUT) for t in strings_to_search_in_internal]
+    words_to_search_in: list[str] = []
+    for word in strings_to_search_in_internal.split():
+        if clean_words:
+            word = word.strip(CLEAN_WORD_STRIP_OUT)
+        if word:
+            words_to_search_in.append(word)
+    phrases_to_search_for: list[list[str]] = []
+    for string_to_search_for in strings_to_search_for_internal:
+        phrase_to_search_for: list[str] = []
+        for word in string_to_search_for.split():
+            if clean_words:
+                word = word.strip(CLEAN_WORD_STRIP_OUT)
+            if word:
+                phrase_to_search_for.append(word)
+        if len(phrase_to_search_for) > 0:
+            phrases_to_search_for.append(phrase_to_search_for)
+
+    # For each string to search for, check whether its words appear consecutively in the OCR
+    # word list, allowing Levenshtein fuzzy matching per word.
+    for phrase_to_search_for in phrases_to_search_for:
+        if len(phrase_to_search_for) == 1:
+            return fuzzy_match_search_for_single(phrase_to_search_for[0], strings_to_search_in_internal, exact_match, clean_words, step_label) is not None
+        else:
+            for start in range(len(words_to_search_in) - len(phrase_to_search_for) + 1):
+                window = words_to_search_in[start:start + len(phrase_to_search_for)]
+                if exact_match:
+                    edit_distance_threshold = 0
+                elif len(phrase_to_search_for) < OCR_SHORT_WORD_THRESHOLD:
+                    edit_distance_threshold = 1
+                else:
+                    edit_distance_threshold = OCR_MAX_EDIT_DISTANCE
+
+                if all(
+                    levenshtein_distance.Levenshtein(tw, ow).distance() <= edit_distance_threshold
+                    for tw, ow in zip(phrase_to_search_for, window)
+                ):
+                    if verbose:
+                        print(f"'{step_label}': '{phrase_to_search_for}' found in '{window}'")
+                    return True
+
+    if verbose:
+        print(f"'{step_label}': None of [{strings_to_search_for}] found in [{strings_to_search_in}]")
+    return False
 
 
 def find_button_via_ocr_single(screenshot_path: str, button_text: str, window_x: int = 0, window_y: int = 0, window_width: int = 0, window_height: int = 0, crop_x_starting_percent: float | int = 0, crop_y_starting_percent: float | int = 0, crop_x_ending_percent: float | int = 100, crop_y_ending_percent: float | int = 100, main_menu: bool = False, verbose: bool = False) -> tuple[int, int] | None:
@@ -956,7 +1079,7 @@ def verify_screen_single(screenshot_path: str, expected_text: str, step_label: s
 def verify_screen(screenshot_path: str, expected_text: set[str], step_label: str = "", verbose: bool = False) -> bool:
     """
     Run OCR on a screenshot and verify any of the expected texts are visible.
-    Uses Levenshtein distance (≤{OCR_LEVENSHTEIN_THRESHOLD}) per word, so that
+    Uses Levenshtein distance (≤{OCR_MAX_EDIT_DISTANCE}) per word, so that
     misreads (e.g., "---Intro" read as "--Intro") still match.
 
     Each target phrase may be one or more words.  For multi-word targets, the
@@ -973,38 +1096,21 @@ def verify_screen(screenshot_path: str, expected_text: set[str], step_label: str
     if verbose:
         print(f"Running OCR to verify {step_label}...")
 
-    text = ocr_text_via_command_lina(screenshot_path, verbose=verbose)
-    target_texts: list[str] = [t.lower() for t in expected_text]
+    text = ocr_text_via_command_line(screenshot_path, verbose=verbose)
 
     # Split the full OCR output into clean words (punctuation stripped).
     ocr_words: list[str] = []
     for word in text.split():
-        clean_word = word.strip('.,;:!?()[]{}"\'\'-')
+        clean_word = word.strip(CLEAN_WORD_STRIP_OUT)
         if clean_word:
             ocr_words.append(clean_word.lower())
 
     # For each target, check whether its words appear consecutively in the OCR
     # word list, allowing Levenshtein fuzzy matching per word.
-    for target in target_texts:
-        target_words = target.split()
-        if len(target_words) == 1:
-            # Single-word target: check against each OCR word.
-            for ocr_w in ocr_words:
-                if levenshtein_distance.Levenshtein(target_words[0], ocr_w).distance() <= OCR_LEVENSHTEIN_THRESHOLD:
-                    if verbose:
-                        print(f"Verified '{step_label}': found '{target}' (matched '{ocr_w}')")
-                    return True
-        else:
-            # Multi-word target: slide a window over consecutive OCR words.
-            for start in range(len(ocr_words) - len(target_words) + 1):
-                window = ocr_words[start:start + len(target_words)]
-                if all(
-                    levenshtein_distance.Levenshtein(tw, ow).distance() <= OCR_LEVENSHTEIN_THRESHOLD
-                    for tw, ow in zip(target_words, window)
-                ):
-                    if verbose:
-                        print(f"Verified '{step_label}': found '{target}' (matched '{' '.join(window)}')")
-                    return True
+    if fuzzy_match_search_multi(expected_text, ocr_words, exact_match=False, clean_words=True, step_label=step_label):
+        if verbose:
+            print(f"Verification succeeded for '{step_label}'")
+        return True
 
     if verbose:
         print(f"Verification failed for '{step_label}': none of {expected_text} found")
@@ -1765,24 +1871,22 @@ def _verify_caption_via_ocr(screenshot_path: str,
         # Use Tesseract to find word-level bounding boxes
         data = pytesseract.image_to_data(cropped_gray, output_type=pytesseract.Output.DICT)
 
+        all_words = []
+        for i, text in enumerate(data['text']):
+            t = text.strip().lower()
+            if t:
+                all_words.append(t)
         if verbose:
-            all_words = []
-            for i, text in enumerate(data['text']):
-                t = text.strip()
-                if t:
-                    all_words.append(t)
             print(f"OCR words in caption region: {all_words}")
 
         target = caption_text.lower()
-        for i, text in enumerate(data['text']):
-            text_stripped = text.strip().lower()
-            if levenshtein_distance.Levenshtein(target, text_stripped).distance() <= OCR_LEVENSHTEIN_THRESHOLD:
-                if verbose:
-                    print(f"Caption verification passed: found '{target}' (matched '{text.strip()}') in caption region")
-                return True
+        if fuzzy_match_search_for_single(caption_text, all_words, exact_match=False, clean_words=True, step_label=step_label):
+            if verbose:
+                print(f"'{step_label}': Caption verification passed: found '{target}' in caption region")
+            return True
 
         if verbose:
-            print(f"Caption verification failed: '{target}' not found in caption region")
+            print(f"'{step_label}': Caption verification failed: '{target}' not found in caption region")
         return False
     except Exception as e:
         if verbose:

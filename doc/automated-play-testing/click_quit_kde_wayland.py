@@ -115,15 +115,14 @@ def main():
     if args.verbose:
         print("Starting Vega Strike...")
 
-    env = os.environ.copy()
     # Run as native Wayland; ydotool handles input via uinput
 
     game_proc = subprocess.Popen(
         [args.binary, '--target', args.target, f'--debug={args.debug}'],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
         text=True,
-        env=env
+        env=os.environ.copy()
     )
 
     # Wait for the game to start and load

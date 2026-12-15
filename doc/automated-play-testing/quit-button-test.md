@@ -77,7 +77,7 @@ Previous approaches that were abandoned:
 
 1. **OCR is the primary button-finding method** — Tesseract reliably detects the "Quit" button label in the letterboxed menu area. This is more robust than hardcoded coordinates across different window sizes and HiDPI displays.
 
-2. **Levenshtein fuzzy matching for OCR** — instead of exact string comparison, all OCR-based text matching uses Levenshtein (edit) distance with a threshold of ≤2 (`OCR_LEVENSHTEIN_THRESHOLD`). This means OCR misreads are handled automatically without needing explicit fallback strings. The `levenshtein_distance` package (available in the project virtualenv) provides the `Levenshtein(target, actual).distance()` call.
+2. **Levenshtein fuzzy matching for OCR** — instead of exact string comparison, all OCR-based text matching uses Levenshtein edit distance. This means OCR misreads are handled automatically without needing explicit fallback strings. The `levenshtein_distance` package (available in the project virtualenv) provides the `Levenshtein(target, actual).distance()` call.
 
 3. **Main Menu Y-coordinate adjustment** — the Main Menu viewport Y positions are systematically biased downward on KDE/Wayland. The constant `MAIN_MENU_BUTTON_Y_ADJUSTMENT = 0.95` scales the Y position of detected text to compensate for this bias. This adjustment is applied only to the Main Menu as a whole (via the `main_menu=True` parameter) and does not affect buttons on other screens. Both the OCR path and the calculated fallback path respect this flag.
 
