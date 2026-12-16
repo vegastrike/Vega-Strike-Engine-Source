@@ -28,10 +28,10 @@ set -e
 
 port install python314 boost191+cmake_scripts+no_single+no_static+python314 libepoxy +quartz libGLU freeglut openal-soft cmake expat libjpeg-turbo libpng libvorbis ninja libarchive
 
-export CMAKE_PREFIX_PATH="/opt/local/"
+export MacPorts_PREFIX_PATH="/opt/local/"
 
-echo "CMAKE_PREFIX_PATH=$CMAKE_PREFIX_PATH"
+echo "MacPorts_PREFIX_PATH=$MacPorts_PREFIX_PATH"
 
 # Keep these lines! Otherwise you will likely get PFNGL... not found errors.
-ln -s "$CMAKE_PREFIX_PATH/include/GL" "$CMAKE_PREFIX_PATH/include/OpenGL"
-ln -s "$CMAKE_PREFIX_PATH/include/GL" "$CMAKE_PREFIX_PATH/include/GLUT"
+ln -sfn "$MacPorts_PREFIX_PATH/include/GL" "$MacPorts_PREFIX_PATH/include/OpenGL"
+ln -sfn "$MacPorts_PREFIX_PATH/include/GL" "$MacPorts_PREFIX_PATH/include/GLUT"
