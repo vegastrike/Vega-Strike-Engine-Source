@@ -56,9 +56,6 @@ jobs:
           ln -s "$MacPorts_PREFIX_PATH/include/GL" "$MacPorts_PREFIX_PATH/include/GLUT"
         env:
           MacPorts_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
-      - run: find "$MacPorts_PREFIX_PATH" -name 'tokenizer.hpp' -type f
-        env:
-          MacPorts_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
       - run: script/build --preset-name="${{ matrix.preset-name }}" --build-type="${{ matrix.build-type }}"
         env:
           MacPorts_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
