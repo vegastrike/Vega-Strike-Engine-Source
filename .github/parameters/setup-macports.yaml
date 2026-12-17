@@ -6,12 +6,10 @@ ports:
   - name: boost191
     deselect: [ single, static ]
     select: [ cmake_scripts, python314]
-  - name: glib2
-    select: [ quartz ]
   - name: libepoxy
     select: [ quartz ]
-  - name: SDL3
-  - name: SDL3_image
+  - name: libsdl2
+  - name: libsdl2_image
   - name: libGLU
   - name: freeglut
   - name: openal-soft
