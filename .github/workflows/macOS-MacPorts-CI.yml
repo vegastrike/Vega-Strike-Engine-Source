@@ -64,8 +64,6 @@ jobs:
           IS_RELEASE: 0
           INSTALL_GTEST: 1
           USE_GTEST: 1
-          INSTALL_SDL3: 0
-          INSTALL_SDL3_IMAGE: 0
           GTEST_OUTPUT: xml
           GTEST_COLOR: 1
         working-directory: "${{ github.workspace }}"
@@ -79,8 +77,6 @@ jobs:
           IS_RELEASE: 0
           INSTALL_GTEST: 1
           USE_GTEST: 1
-          INSTALL_SDL3: 0
-          INSTALL_SDL3_IMAGE: 0
           GTEST_OUTPUT: xml
           GTEST_COLOR: 1
         working-directory: "${{ github.workspace }}"

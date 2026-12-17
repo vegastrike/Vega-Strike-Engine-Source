@@ -58,8 +58,6 @@ jobs:
           COMPILER: gcc
           INSTALL_GTEST: 0
           USE_GTEST: 0
-          INSTALL_SDL3: 1
-          INSTALL_SDL3_IMAGE: 1
           IS_RELEASE: 0
         run: |
           sudo script/bootstrap 0
