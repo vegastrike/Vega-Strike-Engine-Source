@@ -115,8 +115,8 @@ brew ls --versions cmake || brew install cmake
 brew install mesa-glu freeglut
 
 # Keep these lines! Otherwise you will likely get PFNGL... not found errors.
-ln -s "$(brew --prefix)/include/GL" "$(brew --prefix)/include/OpenGL"
-ln -s "$(brew --prefix)/include/GL" "$(brew --prefix)/include/GLUT"
+ln -sfn "$(brew --prefix)/include/GL" "$(brew --prefix)/include/OpenGL"
+ln -sfn "$(brew --prefix)/include/GL" "$(brew --prefix)/include/GLUT"
 
 # MacOS 13+ needs Vorbis support
 brew install vorbis-tools
