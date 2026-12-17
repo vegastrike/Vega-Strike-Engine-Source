@@ -1,7 +1,7 @@
-name: 'MacOS-Release'
+name: macOS-Homebrew-Release
 permissions:
-    contents: write
-    pull-requests: read
+  contents: write
+  pull-requests: read
 
 on:
   release:
@@ -43,9 +43,6 @@ jobs:
           python-version: ${{ matrix.python-version }}
           update-environment: false
 
-      - name: Install dependencies using homebrew
-        run: brew install boost-python3 gtk+3 gtkglext sdl libvorbis
-
       - name: Install the latest version of Bash so we can rely on it
         run: brew install bash
 
@@ -54,9 +51,6 @@ jobs:
         with:
           fetch-depth: 2
           submodules: false
-
-      - name: Bootstrap MacOS
-        run: script/bootstrap-mac.sh
 
       - name: Extract tag name and short SHA
         shell: bash
@@ -68,9 +62,9 @@ jobs:
           echo "${TAG_NAME}"
           echo "${SHORT_SHA}"
 
-      - name: Build it
+      - name: Bootstrap, build and package
         env:
-          COMPILER:   ${{ matrix.compiler }}
+          BUILD_WITH_PYTHON_VERSION: ${{ matrix.python-version }}
           Python3_ROOT_DIR: ${{ steps.vega-py-setup.outputs.python-path }}
           Python_ROOT_DIR: ${{ steps.vega-py-setup.outputs.python-path }}
           pythonLocation: ${{ steps.vega-py-setup.outputs.python-path }}
@@ -82,10 +76,6 @@ jobs:
           INSTALL_SDL3: 0
           INSTALL_SDL3_IMAGE: 0
         run: script/cibuild --preset-name="${{ matrix.preset-name }}" --build-type="${{ matrix.build-type }}"
-
-      - name: Package it
-        working-directory: "${{ github.workspace }}"
-        run: cpack -V --preset "package-${{ matrix.preset-name }}" -G DragNDrop
 
       - name: Upload the artifacts
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
