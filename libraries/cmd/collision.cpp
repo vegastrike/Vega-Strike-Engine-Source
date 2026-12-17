@@ -38,8 +38,9 @@
 
 #include <typeinfo>
 // #include <boost/log/trivial.hpp>
-#include "src/vega_cast_utils.h"
 #include "cmd/planet.h"
+#include "root_generic/vega_profile.h"
+#include "src/vega_cast_utils.h"
 #include "src/vs_logging.h"
 
 // TODO: convert all float to double and all Vector to QVector.
@@ -115,26 +116,14 @@ void Collision::shouldApplyForceAndDealDamage(Unit* other_unit) {
     case Vega_UnitType::unit:
         // Handle the "Nav 8" case
         if (other_units_type == Vega_UnitType::planet) {
-#if defined(LOG_TIME_TAKEN_DETAILS)
-            const double nav_8_start_time = realTime();
-#endif
+            START_PROFILE(nav_8);
             const auto* as_planet = vega_dynamic_const_cast_ptr<const Planet>(other_unit);
             if (as_planet->is_nav_point()) {
                 VS_LOG(debug, "Can't collide with a Nav Point");
-#if defined(LOG_TIME_TAKEN_DETAILS)
-                const double nav_8_end_time = realTime();
-                VS_LOG(trace,
-                       (boost::format("%1%: Time taken by handling Nav 8 case: %2%") % __FUNCTION__ % (nav_8_end_time -
-                           nav_8_start_time)));
-#endif
+                END_PROFILE(nav_8);
                 return;
             }
-#if defined(LOG_TIME_TAKEN_DETAILS)
-            const double nav_8_end_time = realTime();
-            VS_LOG(trace,
-                   (boost::format("%1%: Time taken by handling Nav 8 case: %2%") % __FUNCTION__ % (nav_8_end_time -
-                       nav_8_start_time)));
-#endif
+            END_PROFILE(nav_8);
         }
         apply_force = true;
         deal_damage = true;
@@ -295,11 +284,15 @@ void Collision::collide(Unit *unit1,
     // Try "auto jump" if either unit is a jump point
     if (unit1->isJumppoint()) {
         VS_LOG(debug, "unit1->jumpReactToCollision(unit2) being called");
+        START_PROFILE(unit1_jump_react_to_collision_unit2);
         unit1->jumpReactToCollision(unit2);
+        END_PROFILE(unit1_jump_react_to_collision_unit2);
         return;
     } else if (unit2->isJumppoint()) {
         VS_LOG(debug, "unit2->jumpReactToCollision(unit1) being called");
+        START_PROFILE(unit2_jump_react_to_collision_unit1);
         unit2->jumpReactToCollision(unit1);
+        END_PROFILE(unit2_jump_react_to_collision_unit1);
         return;
     }
 
