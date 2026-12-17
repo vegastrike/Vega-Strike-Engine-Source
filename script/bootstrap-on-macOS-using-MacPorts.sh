@@ -26,6 +26,7 @@
 
 set -e
 
+# When this list changes, change .github/parameters/setup-macports.yaml as well
 port install python314 boost191+cmake_scripts+no_single+no_static+python314 glib2 +quartz libepoxy +quartz SDL3 SDL3_image libGLU freeglut openal-soft cmake expat libjpeg-turbo libpng libvorbis ninja libarchive
 
 export MacPorts_PREFIX_PATH="/opt/local/"
