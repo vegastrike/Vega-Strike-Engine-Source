@@ -60,10 +60,10 @@ case "$platform" in
         echo "Bootstrapping on macOS X or later..."
         if [ -f ./script/bootstrap-mac.sh ] && [ -x ./script/bootstrap-mac.sh ]
         then
-            ./script/bootstrap-mac.sh "$1"
+            . ./script/bootstrap-mac.sh "$1"
         elif [ -f ./bootstrap-mac.sh ] && [ -x ./bootstrap-mac.sh ]
         then
-            ./bootstrap-mac.sh "$1"
+            . ./bootstrap-mac.sh "$1"
         else
             echo "Error locating bootstrap-mac.sh"
             exit 3
