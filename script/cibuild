@@ -119,7 +119,7 @@ case "$platform" in
         docker rm "$DOCKER_CONTAINER_NAME"
         ;;
     "darwin")
-        script/bootstrap 1
+        . script/bootstrap 1
         script/build --preset-name="${preset_name}" --build-type="${build_type}"
         if [ $IS_RELEASE -eq 1 ]
         then
