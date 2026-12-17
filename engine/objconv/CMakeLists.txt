@@ -123,6 +123,8 @@ ELSE (EXPAT_FOUND)
     MESSAGE(FATAL_ERROR "Failed to find required library expat for XML parsing")
 ENDIF (EXPAT_FOUND)
 
+LIST(APPEND MSH_INCLUDES ${Boost_INCLUDE_DIRS})
+
 MESSAGE(STATUS "Always compiling vega-meshtool without OgreMesh support now")
 
 SET(MESHER_SOURCES
