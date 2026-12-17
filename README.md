@@ -310,14 +310,14 @@ If you have MacPorts, run the following:
 
 ```bash
 $ sudo port install python312 boost181@1.81.0_12+cmake_scripts+no_single+no_static+python312 glib2 +quartz libepoxy +quartz gtk3 +quartz libsdl2 libGLU freeglut openal-soft cmake expat libjpeg-turbo libpng libvorbis ninja
-$ 
+$
 $ export CMAKE_PREFIX_PATH="/opt/local/"
-$ 
+$
 $ echo "CMAKE_PREFIX_PATH=$CMAKE_PREFIX_PATH"
-$ 
+$
 $ # Keep these lines! Otherwise you will likely get PFNGL... not found errors.
-$ ln -s "$CMAKE_PREFIX_PATH/include/GL" "$CMAKE_PREFIX_PATH/include/OpenGL"
-$ ln -s "$CMAKE_PREFIX_PATH/include/GL" "$CMAKE_PREFIX_PATH/include/GLUT"
+$ ln -sfn "$CMAKE_PREFIX_PATH/include/GL" "$CMAKE_PREFIX_PATH/include/OpenGL"
+$ ln -sfn "$CMAKE_PREFIX_PATH/include/GL" "$CMAKE_PREFIX_PATH/include/GLUT"
 ```
 
 Or, if the branch you're on has the `bootstrap-on-macOS-using-MacPorts.sh` script, just run that, with sudo privileges.
