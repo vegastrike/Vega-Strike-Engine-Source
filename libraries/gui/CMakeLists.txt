@@ -34,8 +34,8 @@ ADD_LIBRARY(vegastrike_gui STATIC
 )
 
 
-ADD_EXECUTABLE(test_gui 
-               test_gui.cpp) 
+ADD_EXECUTABLE(test_gui
+               test_gui.cpp)
 
 SET_PROPERTY(TARGET vegastrike_gui PROPERTY CXX_STANDARD 14)
 SET_PROPERTY(TARGET vegastrike_gui PROPERTY CXX_STANDARD_REQUIRED TRUE)
@@ -52,10 +52,10 @@ ELSE (SDL2_FOUND)
     MESSAGE(FATAL_ERROR "Failed to find required library SDL2")
 ENDIF (SDL2_FOUND)
 
-TARGET_INCLUDE_DIRECTORIES(vegastrike_gui 
-    PUBLIC 
+TARGET_INCLUDE_DIRECTORIES(vegastrike_gui
+    PUBLIC
         ${Vega_Strike_SOURCE_DIR}/libraries/gui
-    SYSTEM PRIVATE 
+    SYSTEM PRIVATE
         ${Vega_Strike_SOURCE_DIR}/libraries/imgui
         ${SDL2_INCLUDE_DIRS})
 
@@ -64,9 +64,13 @@ TARGET_LINK_LIBRARIES(vegastrike_gui
     vegastrike_imgui
 )
 
+TARGET_INCLUDE_DIRECTORIES(test_gui
+    SYSTEM PRIVATE
+        ${SDL2_INCLUDE_DIRS}
+)
+
 TARGET_LINK_LIBRARIES(test_gui
     ${SDL2_LIBRARIES}
     vegastrike_imgui
     vegastrike_gui
 )
-    
