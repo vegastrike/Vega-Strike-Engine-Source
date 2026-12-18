@@ -31,8 +31,11 @@
 set -e
 
 echo "----------------------------"
-echo "--- cibuild | 2026-12-10 ---"
+echo "--- cibuild | 2026-12-18 ---"
 echo "----------------------------"
+
+# shellcheck source=script/vega-env-generate.sh
+. "$(dirname "${BASH_SOURCE[0]}")/vega-env-generate.sh"
 
 #----------------------------------
 # validate parameters
@@ -119,7 +122,8 @@ case "$platform" in
         docker rm "$DOCKER_CONTAINER_NAME"
         ;;
     "darwin")
-        . script/bootstrap 1
+        script/bootstrap 1
+        load_vega_env
         script/build --preset-name="${preset_name}" --build-type="${build_type}"
         if [ $IS_RELEASE -eq 1 ]
         then

@@ -36,8 +36,15 @@
 set -e
 
 echo "--------------------------"
-echo "--- build | 2026-11-21 ---"
+echo "--- build | 2026-12-18 ---"
 echo "--------------------------"
+
+# shellcheck source=script/vega-env-generate.sh
+. "$(dirname "${BASH_SOURCE[0]}")/vega-env-generate.sh"
+
+# Pick up the build environment that the platform's bootstrap script calculated,
+# if it generated one.
+load_vega_env
 
 #----------------------------------
 # validate parameters

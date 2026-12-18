@@ -304,7 +304,14 @@ To install the required build dependencies using Homebrew, run the following:
 $ script/bootstrap-mac.sh
 ```
 
-(Or `script/bootstrap-on-macos.sh`, depending on which branch of the code you have downloaded.)
+That script generates `script/vega-env.sh`, which holds the environment variables that the build needs. Source it before building, testing or packaging:
+
+```bash
+$ . script/vega-env.sh
+$ script/build --preset-name=macos-pie-enabled-RelWithDebInfo --build-type=RelWithDebInfo
+```
+
+(The `script/build`, `script/test`, `script/cibuild` and `script/bootstrap` scripts source `script/vega-env.sh` themselves when it exists, so sourcing it by hand is only needed when you run `cmake` directly.)
 
 If you have MacPorts, run the following:
 
@@ -320,7 +327,7 @@ $ ln -sfn "$CMAKE_PREFIX_PATH/include/GL" "$CMAKE_PREFIX_PATH/include/OpenGL"
 $ ln -sfn "$CMAKE_PREFIX_PATH/include/GL" "$CMAKE_PREFIX_PATH/include/GLUT"
 ```
 
-Or, if the branch you're on has the `bootstrap-on-macOS-using-MacPorts.sh` script, just run that, with sudo privileges.
+Or, if the branch you're on has the `bootstrap-on-macOS-using-MacPorts.sh` script, just run that, with sudo privileges; it installs the dependencies listed above and generates `script/vega-env.sh` in the same way that `script/bootstrap-mac.sh` does.
 
 3. Packaging Vega Strike:
 

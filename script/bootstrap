@@ -37,8 +37,11 @@
 set -e
 
 echo "------------------------------"
-echo "--- bootstrap | 2025-11-27 ---"
+echo "--- bootstrap | 2026-12-18 ---"
 echo "------------------------------"
+
+# shellcheck source=script/vega-env-generate.sh
+. "$(dirname "${BASH_SOURCE[0]}")/vega-env-generate.sh"
 
 platform="$(uname | tr '[:upper:]' '[:lower:]')"
 
@@ -60,10 +63,10 @@ case "$platform" in
         echo "Bootstrapping on macOS X or later..."
         if [ -f ./script/bootstrap-mac.sh ] && [ -x ./script/bootstrap-mac.sh ]
         then
-            . ./script/bootstrap-mac.sh "$1"
+            ./script/bootstrap-mac.sh "$1"
         elif [ -f ./bootstrap-mac.sh ] && [ -x ./bootstrap-mac.sh ]
         then
-            . ./bootstrap-mac.sh "$1"
+            ./bootstrap-mac.sh "$1"
         else
             echo "Error locating bootstrap-mac.sh"
             exit 3
@@ -74,3 +77,10 @@ case "$platform" in
         exit 2
         ;;
 esac
+
+# The platform bootstrap script runs as its own process, so the environment
+# variables it calculated would otherwise be lost with it. On macOS that script
+# generates script/vega-env.sh for exactly this reason; load it here so that the
+# build environment survives into the scripts that run next. Platforms that do
+# not generate one simply carry on with the environment they already have.
+load_vega_env
