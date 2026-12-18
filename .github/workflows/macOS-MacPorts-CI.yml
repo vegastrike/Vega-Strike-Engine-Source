@@ -56,9 +56,24 @@ jobs:
           ln -sfn "$MacPorts_PREFIX_PATH/include/GL" "$MacPorts_PREFIX_PATH/include/GLUT"
         env:
           MacPorts_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
-      - run: script/cibuild --preset-name="${{ matrix.preset-name }}" --build-type="${{ matrix.build-type }}"
+      - run: script/build --preset-name="${{ matrix.preset-name }}" --build-type="${{ matrix.build-type }}"
         env:
           MacPorts_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
+          PYTHONHOME: ""
+          PYTHONPATH: ""
+          IS_RELEASE: 0
+          INSTALL_GTEST: 1
+          USE_GTEST: 1
+          INSTALL_SDL3: 0
+          INSTALL_SDL3_IMAGE: 0
+          GTEST_OUTPUT: xml
+          GTEST_COLOR: 1
+        working-directory: "${{ github.workspace }}"
+      - run: script/test --preset_name="${{ matrix.preset-name }}" --build-type="${{ matrix.build-type }}"
+        env:
+          MacPorts_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
+          PYTHONUNBUFFERED: 1
+          PYTHONDONTWRITEBYTECODE: 1
           PYTHONHOME: ""
           PYTHONPATH: ""
           IS_RELEASE: 0
