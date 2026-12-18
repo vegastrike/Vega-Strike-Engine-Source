@@ -316,15 +316,17 @@ $ script/build --preset-name=macos-pie-enabled-RelWithDebInfo --build-type=RelWi
 If you have MacPorts, run the following:
 
 ```bash
-$ sudo port install python312 boost181@1.81.0_12+cmake_scripts+no_single+no_static+python312 glib2 +quartz libepoxy +quartz gtk3 +quartz libsdl2 libGLU freeglut openal-soft cmake expat libjpeg-turbo libpng libvorbis ninja
-$
-$ export CMAKE_PREFIX_PATH="/opt/local/"
-$
+$ sudo port install python314 boost191+cmake_scripts+no_single+no_static+python314 libepoxy +quartz SDL3 SDL3_image libGLU freeglut openal-soft cmake expat libjpeg-turbo libpng libvorbis ninja libarchive
+$ 
+$ export MacPorts_PREFIX_PATH="$(port -q prefix)"
+$ 
 $ echo "CMAKE_PREFIX_PATH=$CMAKE_PREFIX_PATH"
-$
+$ 
 $ # Keep these lines! Otherwise you will likely get PFNGL... not found errors.
 $ ln -sfn "$CMAKE_PREFIX_PATH/include/GL" "$CMAKE_PREFIX_PATH/include/OpenGL"
 $ ln -sfn "$CMAKE_PREFIX_PATH/include/GL" "$CMAKE_PREFIX_PATH/include/GLUT"
+$ 
+$ export MacPorts_BIN="${MacPorts_PREFIX_PATH}/bin"
 ```
 
 Or, if the branch you're on has the `bootstrap-on-macOS-using-MacPorts.sh` script, just run that, with sudo privileges; it installs the dependencies listed above and generates `script/vega-env.sh` in the same way that `script/bootstrap-mac.sh` does.
