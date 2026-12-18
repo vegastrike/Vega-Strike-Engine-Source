@@ -87,16 +87,7 @@ mkdir -pv "${BUILD_DIR}"
 cmake --preset "$preset_name"
 
 MAX_THREADS_TO_BUILD_WITH=6
-if [ -f ./script/num_cpus ] && [ -x ./script/num_cpus ]
-then
-  num_threads_to_build_with=$(./script/num_cpus)
-elif [ -f ./num_cpus ] && [ -x ./num_cpus ]
-then
-  num_threads_to_build_with=$(./num_cpus)
-else
-  echo "Error locating num_cpus script"
-  exit 3
-fi
+num_threads_to_build_with=$("$(dirname "${BASH_SOURCE[0]}")/num_cpus")
 
 echo "Number of logical processors currently online and available: ${num_threads_to_build_with}"
 num_threads_to_build_with=$((num_threads_to_build_with * 3 / 4))
