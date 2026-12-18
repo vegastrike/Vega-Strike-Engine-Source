@@ -122,7 +122,12 @@ case "$platform" in
         docker rm "$DOCKER_CONTAINER_NAME"
         ;;
     "darwin")
-        script/bootstrap 1
+        if [[ $preset_name == macOS-MacPorts-* ]]
+        then
+          "$(dirname "${BASH_SOURCE[0]}")/bootstrap-on-macOS-using-MacPorts.sh"
+        else
+          "$(dirname "${BASH_SOURCE[0]}")/bootstrap-mac.sh" 1
+        fi
         load_vega_env
         script/build --preset-name="${preset_name}" --build-type="${build_type}"
         if [ $IS_RELEASE -eq 1 ]
