@@ -49,29 +49,11 @@ platform="$(uname | tr '[:upper:]' '[:lower:]')"
 case "$platform" in
     "linux"|"linux-gnu")
         echo "Bootstrapping on Linux..."
-        if [ -f ./script/bootstrap-on-linux.sh ] && [ -x ./script/bootstrap-on-linux.sh ]
-        then
-            ./script/bootstrap-on-linux.sh "$1"
-        elif [ -f ./bootstrap-on-linux.sh ] && [ -x ./bootstrap-on-linux.sh ]
-        then
-            ./bootstrap-on-linux.sh "$1"
-        else
-            echo "Error locating bootstrap-on-linux.sh"
-            exit 3
-        fi
+        "$(dirname "${BASH_SOURCE[0]}")/bootstrap-on-linux.sh" "$1"
         ;;
     "darwin")
         echo "Bootstrapping on macOS X or later..."
-        if [ -f ./script/bootstrap-mac.sh ] && [ -x ./script/bootstrap-mac.sh ]
-        then
-            ./script/bootstrap-mac.sh "$1"
-        elif [ -f ./bootstrap-mac.sh ] && [ -x ./bootstrap-mac.sh ]
-        then
-            ./bootstrap-mac.sh "$1"
-        else
-            echo "Error locating bootstrap-mac.sh"
-            exit 3
-        fi
+        "$(dirname "${BASH_SOURCE[0]}")/bootstrap-mac.sh" "$1"
         ;;
     *)
         echo "Sorry, unrecognized or unsupported operating system"
