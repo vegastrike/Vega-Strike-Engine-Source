@@ -39,7 +39,7 @@ set -e
 # When this list changes, change .github/parameters/setup-macports.yaml as well
 port install python314 boost191+cmake_scripts+no_single+no_static+python314 libepoxy +quartz libsdl2 libsdl2_image libGLU freeglut openal-soft cmake expat libjpeg-turbo libpng libvorbis ninja libarchive
 
-MacPorts_PREFIX_PATH="/opt/local/"
+MacPorts_PREFIX_PATH="$(port -q prefix)"
 
 echo "MacPorts_PREFIX_PATH=$MacPorts_PREFIX_PATH"
 
