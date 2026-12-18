@@ -111,6 +111,9 @@ to write that file. `script/vega-env.sh` is generated, so it is git-ignored.
     own account's copy of the repository.
 19. **Declare yourself**: AI contributions should include an attribution for any author or AI agent
     used to create the commits in the commit message.
+20. **Do not create .pyc python cache files.** When running Python commands (such as syntax checks), always set
+    `PYTHONDONTWRITEBYTECODE=1` to prevent cache file creation. If .pyc files or `__pycache__` directories are
+    accidentally created, delete them immediately.
 
 ## Code layout
 
