@@ -33,6 +33,8 @@
 #include <algorithm>
 #include <string>
 
+#include <boost/range/algorithm/find.hpp>
+
 #include "root_generic/vega_random.h"
 #include "src/vega_cast_utils.h"
 #include "cmd/vega_py_run.h"
@@ -113,8 +115,8 @@ static void biModifyMouseSensitivity(int &x, int &y, bool invert) {
     }
 }
 
-static bool createdbase = false;
-static int createdmusic = -1;
+static bool created_base = false;
+static int created_music = -1;
 
 void ModifyMouseSensitivity(int &x, int &y) {
     // FIXME enabling this breaks mouse over events in the main menu
@@ -156,10 +158,14 @@ static bool base_viewport_rect(int &x, int &y, int &w, int &h) {
     const int sh = configuration().graphics.resolution_y;
     const int mw = configuration().graphics.bases.max_width;
     const int mh = configuration().graphics.bases.max_height;
-    if (mw <= 0 || mh <= 0) return false;
-    int rw = std::min(sw, mw);
-    int rh = std::min(sh, mh);
-    if (rw >= sw && rh >= sh) return false;      // base fills the screen
+    if (mw <= 0 || mh <= 0) {
+        return false;
+    }
+    int const rw = std::min(sw, mw);
+    int const rh = std::min(sh, mh);
+    if (rw >= sw && rh >= sh) {
+        return false;      // base fills the screen
+    }
     x = (sw - rw) / 2;
     y = (sh - rh) / 2;
     w = rw; h = rh;
@@ -167,14 +173,17 @@ static bool base_viewport_rect(int &x, int &y, int &w, int &h) {
 }
 
 static void SetupViewport() {
-    int vx = 0, vy = 0, vw = 0, vh = 0;
+    int vx = 0;
+    int vy = 0;
+    int vw = 0;
+    int vh = 0;
     if (base_viewport_rect(vx, vy, vw, vh)) {
         // Map the configured-resolution letterbox onto native (actual) pixels.
         const int sw = configuration().graphics.resolution_x;
         const int sh = configuration().graphics.resolution_y;
-        float sx = sw > 0 ? (float)native_resolution_x / sw : 1.0f;
-        float sy = sh > 0 ? (float)native_resolution_y / sh : 1.0f;
-        glViewport((int)(vx * sx), (int)(vy * sy), (int)(vw * sx), (int)(vh * sy));
+        float const sx = sw > 0 ? static_cast<float>(native_resolution_x) / static_cast<float>(sw) : 1.0F;
+        float const sy = sh > 0 ? static_cast<float>(native_resolution_y) / static_cast<float>(sh) : 1.0F;
+        glViewport(static_cast<int>(vx * sx), static_cast<int>(vy * sy), static_cast<int>(vw * sx), static_cast<int>(vh * sy));
     } else {
         glViewport(0, 0, native_resolution_x, native_resolution_y);
     }
@@ -219,23 +228,21 @@ static void baseLetterboxOffset(int &ox, int &oy) {
 #undef mymin
 
 BaseInterface::Room::~Room() {
-    for (size_t i = 0; i < links.size(); ++i) {
-        if (links[i] != nullptr) {
-            delete links[i];
-            links[i] = nullptr;
+    for (auto & link : links) {
+        if (link != nullptr) {
+            delete link;
+            link = nullptr;
         }
     }
-    for (size_t i = 0; i < objs.size(); ++i) {
-        if (objs[i] != nullptr) {
-            delete objs[i];
-            objs[i] = nullptr;
+    for (auto & obj : objs) {
+        if (obj != nullptr) {
+            delete obj;
+            obj = nullptr;
         }
     }
 }
 
-BaseInterface::Room::Room() {
-//Do nothing...
-}
+BaseInterface::Room::Room() = default;
 
 void BaseInterface::Room::BaseObj::Draw(BaseInterface *base) {
 //Do nothing...
@@ -349,12 +356,12 @@ void BaseInterface::Room::BaseVSMovie::Draw(BaseInterface *base) {
     }
 
     // Hide mouse pointer
-    if (base && hidePointer && base->mousePointerStyle != MOUSE_POINTER_NONE) {
+    if (base && hidePointer && base->mouse_pointer_style_ != MOUSE_POINTER_NONE) {
         double time = realTime();
         if (hidePointerTime < 0.0) {
             hidePointerTime = time + 1.0;
         } else if (time > hidePointerTime) {
-            base->mousePointerStyle = MOUSE_POINTER_NONE;
+            base->mouse_pointer_style_ = MOUSE_POINTER_NONE;
             hidePointerTime = -1.0;
         }
     }
@@ -433,11 +440,10 @@ void BaseInterface::Room::BaseShip::Draw(BaseInterface *base) {
 }
 
 void BaseInterface::Room::Draw(BaseInterface *base) const {
-    size_t i;
-    for (i = 0; i < objs.size(); i++) {
-        if (objs[i]) {
+    for (auto *obj : objs) {
+        if (obj != nullptr) {
             GFXBlendMode(SRCALPHA, INVSRCALPHA);
-            objs[i]->Draw(base);
+            obj->Draw(base);
         }
     }
     GFXBlendMode(SRCALPHA, INVSRCALPHA);
@@ -459,130 +465,137 @@ void BaseInterface::Room::Draw(BaseInterface *base) const {
     const bool draw_always = configuration().graphics.bases.location_marker_draw_always;
     const float base_text_background_alpha = configuration().graphics.bases.text_background_alpha_flt;
     if (enable_markers) {
-        float x, y, text_wid, text_hei;
+        float x;
+        float y;
+        float text_wid;
+        float text_hei;
         //get offset from config;
         const float text_offset_x = configuration().graphics.bases.location_marker_text_offset_x_flt;
         const float text_offset_y = configuration().graphics.bases.location_marker_text_offset_y_flt;
         const float text_color_r = configuration().graphics.bases.location_marker_text_color_r_flt;
         const float text_color_g = configuration().graphics.bases.location_marker_text_color_g_flt;
         const float text_color_b = configuration().graphics.bases.location_marker_text_color_b_flt;
-        for (size_t i = 0; i < links.size(); i++) {          //loop through all links and draw a marker for each
-            if (links[i]) {
-                if ((links[i]->alpha < 1) || (draw_always)) {
-                    if (draw_always) {
-                        links[i]->alpha = 1;
-                    }                          //set all alphas to visible
-                    x = (links[i]->x + (links[i]->wid / 2));                         //get the center of the location
-                    y = (links[i]->y + (links[i]->hei / 2));                         //get the center of the location
+        // loop through all links and draw a marker for each
+        for (auto *link : links) {
+            if (link && ((link->alpha < 1) || draw_always)) {
+                if (draw_always) {
+                    link->alpha = 1;
+                }                          //set all alphas to visible
+                x = (link->x + (link->wid / 2));                         //get the center of the location
+                y = (link->y + (link->hei / 2));                         //get the center of the location
 
-                    /* draw marker */
-                    const std::string spritefile_marker = configuration().graphics.bases.location_marker_sprite;
-                    if (!spritefile_marker.empty() && links[i]->text.find("XXX") != 0) {
-                        static VSSprite *spr_marker = new VSSprite(spritefile_marker.c_str());
-                        float wid, hei;
-                        spr_marker->GetSize(wid, hei);
-                        //check if the sprite is near a screenedge and correct its position if necessary
-                        if ((x + (wid / 2)) >= 1) {
-                            x = (1 - (wid / 2));
+                /* draw marker */
+                const std::string spritefile_marker = configuration().graphics.bases.location_marker_sprite;
+                if (!spritefile_marker.empty() && link->text.find("XXX") != 0) {
+                    static VSSprite *spr_marker = new VSSprite(spritefile_marker.c_str());
+                    float wid;
+                    float hei;
+                    spr_marker->GetSize(wid, hei);
+                    //check if the sprite is near a screenedge and correct its position if necessary
+                    if ((x + (wid / 2)) >= 1) {
+                        x = (1 - (wid / 2));
+                    }
+                    if ((y + (hei / 2)) >= 1) {
+                        y = (1 - (hei / 2));
+                    }
+                    if ((x - (wid / 2)) <= -1) {
+                        x = (-1 + (wid / 2));
+                    }
+                    if ((y - (hei / 2)) <= kYLower) {
+                        y = static_cast<float>(kYLower + (hei / 2));
+                    }
+                    spr_marker->SetPosition(x, y);
+                    GFXDisable(TEXTURE1);
+                    GFXEnable(TEXTURE0);
+                    GFXColor4f(1, 1, 1, link->alpha);
+                    spr_marker->Draw();
+                    // The marker fades with the cursor distance; nothing else on the base
+                    // screen is meant to.
+                    GFXColor4f(1, 1, 1, 1);
+                }                     //if spritefile
+                if (draw_text) {
+                    GFXDisable(TEXTURE0);
+                    TextPlane text_marker;
+                    text_marker.SetText(link->text);
+                    text_marker.setResolution(
+                            static_cast<float>(configuration().graphics.bases.max_width),
+                            static_cast<float>(configuration().graphics.bases.max_height));
+                    int marker_ox = 0;
+                    int marker_oy = 0;
+                    baseLetterboxOffset(marker_ox, marker_oy);
+                    text_marker.setOffset(static_cast<float>(marker_ox), static_cast<float>(marker_oy));
+                    text_marker.GetCharSize(text_wid,
+                            text_hei);                           //get average charactersize
+                    float text_pos_x = x + text_offset_x;                                  //align right ...
+                    float text_pos_y = y + text_offset_y + text_hei;                         //...and on top
+                    // calc ~width of text (=multiply the average characterwidth with the number of characters)
+                    text_wid = static_cast<float>(static_cast<double>(text_wid)
+                            * static_cast<double>(link->text.length()) * 0.25);
+                    if ((text_pos_x + text_offset_x + text_wid)
+                            >= 1) {                                   //check right screenborder
+                        text_pos_x =
+                                (x - fabs(text_offset_x) - text_wid);
+                    }                                   //align left
+                    if ((text_pos_y + text_offset_y)
+                            >= 1) {                                            //check upper screenborder
+                        text_pos_y = (y
+                                - fabs(text_offset_y));
+                    }                                          //align on bottom
+                    if ((text_pos_y + text_offset_y - text_hei)
+                            <= kYLower) {                             //check lower screenborder
+                        text_pos_y = (y + fabs(text_offset_y)
+                                + text_hei);
+                    }   //align on top
+                    GFXColor const temp_marker_color(text_color_r, text_color_g, text_color_b, link->alpha);
+                    text_marker.color = static_cast<ImU32>(temp_marker_color);
+                    text_marker.SetPos(text_pos_x, text_pos_y);
+                    if (link->pythonfile != "#" && text_marker.GetText().find("XXX") != 0) {
+                        GFXColor const tmpbg(text_marker.background_color);
+                        bool const transparent = (0 == tmpbg.a);
+                        if (transparent) {
+                            GFXColor const temp_background_color( 0, 0, 0, base_text_background_alpha );
+                            text_marker.background_color = static_cast<ImU32>(temp_background_color);
                         }
-                        if ((y + (hei / 2)) >= 1) {
-                            y = (1 - (hei / 2));
-                        }
-                        if ((x - (wid / 2)) <= -1) {
-                            x = (-1 + (wid / 2));
-                        }
-                        if ((y - (hei / 2)) <= kYLower) {
-                            y = (kYLower + (hei / 2));
-                        }
-                        spr_marker->SetPosition(x, y);
-                        GFXDisable(TEXTURE1);
-                        GFXEnable(TEXTURE0);
-                        GFXColor4f(1, 1, 1, links[i]->alpha);
-                        spr_marker->Draw();
-                        // The marker fades with the cursor distance; nothing else on the base
-                        // screen is meant to.
-                        GFXColor4f(1, 1, 1, 1);
-                    }                     //if spritefile
-                    if (draw_text) {
-                        GFXDisable(TEXTURE0);
-                        TextPlane text_marker;
-                        text_marker.SetText(links[i]->text);
-                        text_marker.setResolution(
-                                static_cast<float>(configuration().graphics.bases.max_width),
-                                static_cast<float>(configuration().graphics.bases.max_height));
-                        int marker_ox = 0, marker_oy = 0;
-                        baseLetterboxOffset(marker_ox, marker_oy);
-                        text_marker.setOffset(static_cast<float>(marker_ox), static_cast<float>(marker_oy));
-                        text_marker.GetCharSize(text_wid,
-                                text_hei);                           //get average charactersize
-                        float text_pos_x = x + text_offset_x;                                  //align right ...
-                        float text_pos_y = y + text_offset_y + text_hei;                         //...and on top
-                        text_wid = text_wid * links[i]->text.length()
-                                * 0.25;                                 //calc ~width of text (=multiply the average characterwidth with the number of characters)
-                        if ((text_pos_x + text_offset_x + text_wid)
-                                >= 1) {                                   //check right screenborder
-                            text_pos_x =
-                                    (x - fabs(text_offset_x) - text_wid);
-                        }                                   //align left
-                        if ((text_pos_y + text_offset_y)
-                                >= 1) {                                            //check upper screenborder
-                            text_pos_y = (y
-                                    - fabs(text_offset_y));
-                        }                                          //align on bottom
-                        if ((text_pos_y + text_offset_y - text_hei)
-                                <= kYLower) {                             //check lower screenborder
-                            text_pos_y = (y + fabs(text_offset_y)
-                                    + text_hei);
-                        }   //align on top
-                        GFXColor temp_marker_color(text_color_r, text_color_g, text_color_b, links[i]->alpha);
-                        text_marker.color = static_cast<ImU32>(temp_marker_color);
-                        text_marker.SetPos(text_pos_x, text_pos_y);
-                        if (links[i]->pythonfile != "#" && text_marker.GetText().find("XXX") != 0) {
-                            GFXColor tmpbg(text_marker.background_color);
-                            bool automatte = (0 == tmpbg.a);
-                            if (automatte) {
-                                GFXColor temp_background_color( 0, 0, 0, base_text_background_alpha );
-                                text_marker.background_color = static_cast<ImU32>(temp_background_color);
-                            }
-                            text_marker.Draw(text_marker.GetText(), 0, true, false, automatte);
-                            text_marker.background_color = static_cast<ImU32>(tmpbg);
-                        }
-                        GFXEnable(TEXTURE0);
-                    }                     //if draw_text
-                }
+                        text_marker.Draw(text_marker.GetText(), 0, true, false, transparent);
+                        text_marker.background_color = static_cast<ImU32>(tmpbg);
+                    }
+                    GFXEnable(TEXTURE0);
+                }                     //if draw_text
             }
         }
-        //if link
-        //for i
     }     //enable_markers
 
     const bool draw_borders = configuration().graphics.bases.draw_location_borders;
     const bool debug_markers = configuration().graphics.bases.enable_debug_markers;
     if (draw_borders || debug_markers) {
-        float x, y, text_wid, text_hei;
+        float x;
+        float y;
+        float text_wid;
+        float text_hei;
         //get offset from config;
         const float text_offset_x = configuration().graphics.bases.location_marker_text_offset_x_flt;
         const float text_offset_y = configuration().graphics.bases.location_marker_text_offset_y_flt;
-        for (size_t i = 0; i < links.size(); i++) {          //loop through all links and draw a marker for each
-            if (links[i]) {
+        for (auto const *link : links) {          //loop through all links and draw a marker for each
+            if (link != nullptr) {
                 //Debug marker
                 if (debug_markers) {
                     //compute label position
-                    x = (links[i]->x + (links[i]->wid / 2));                         //get the center of the location
-                    y = (links[i]->y + (links[i]->hei / 2));                         //get the center of the location
+                    x = (link->x + (link->wid / 2));                         //get the center of the location
+                    y = (link->y + (link->hei / 2));                         //get the center of the location
                     TextPlane text_marker;
-                    text_marker.SetText(links[i]->index);
+                    text_marker.SetText(link->index);
                     text_marker.setResolution(
                             static_cast<float>(configuration().graphics.bases.max_width),
                             static_cast<float>(configuration().graphics.bases.max_height));
-                    int marker_ox = 0, marker_oy = 0;
+                    int marker_ox = 0;
+                    int marker_oy = 0;
                     baseLetterboxOffset(marker_ox, marker_oy);
                     text_marker.setOffset(static_cast<float>(marker_ox), static_cast<float>(marker_oy));
                     text_marker.GetCharSize(text_wid, text_hei);                       //get average charactersize
                     float text_pos_x = x + text_offset_x;                              //align right ...
                     float text_pos_y = y + text_offset_y + text_hei;                     //...and on top
-                    text_wid = text_wid * links[i]->text.length()
-                            * 0.25;                             //calc ~width of text (=multiply the average characterwidth with the number of characters)
+                    // calc ~width of text (=multiply the average characterwidth with the number of characters)
+                    text_wid = static_cast<float>(text_wid * static_cast<double>(link->text.length()) * 0.25);
                     if ((text_pos_x + text_offset_x + text_wid)
                             >= 1) {                               //check right screenborder
                         text_pos_x = (x - fabs(text_offset_x) - text_wid);
@@ -598,27 +611,27 @@ void BaseInterface::Room::Draw(BaseInterface *base) const {
                     if (enable_markers) {
                         text_pos_y += text_hei;
                     }
-                    GFXColor white_color(1, 1, 1, 1);
+                    GFXColor const white_color(1, 1, 1, 1);
                     text_marker.color = static_cast<ImU32>(white_color);
                     text_marker.SetPos(text_pos_x, text_pos_y);
 
                     GFXDisable(TEXTURE0);
-                    GFXColor tmpbg(text_marker.background_color);
-                    bool automatte = (0 == tmpbg.a);
-                    if (automatte) {
-                        GFXColor temp_background_color( 0, 0, 0, base_text_background_alpha );
+                    GFXColor const tmpbg(text_marker.background_color);
+                    bool const transparent = (0 == tmpbg.a);
+                    if (transparent) {
+                        GFXColor const temp_background_color( 0, 0, 0, base_text_background_alpha );
                         text_marker.background_color = static_cast<ImU32>(temp_background_color);
                     }
-                    text_marker.Draw(text_marker.GetText(), 0, true, false, automatte);
+                    text_marker.Draw(text_marker.GetText(), 0, true, false, transparent);
                     text_marker.background_color = static_cast<ImU32>(tmpbg);
                     GFXEnable(TEXTURE0);
                 }
                 //link border
                 GFXColor4f(1, 1, 1, 1);
-                Vector c1(links[i]->x, links[i]->y, 0);
-                Vector c3(links[i]->wid + c1.i, links[i]->hei + c1.j, 0);
-                Vector c2(c1.i, c3.j, 0);
-                Vector c4(c3.i, c1.j, 0);
+                Vector const c1(link->x, link->y, 0);
+                Vector const c3(link->wid + c1.i, link->hei + c1.j, 0);
+                Vector const c2(c1.i, c3.j, 0);
+                Vector const c4(c3.i, c1.j, 0);
                 GFXDisable(TEXTURE0);
                 const float verts[5 * 3] = {
                         c1.x, c1.y, c1.z,
@@ -631,15 +644,13 @@ void BaseInterface::Room::Draw(BaseInterface *base) const {
                 GFXEnable(TEXTURE0);
             }
         }
-        //if link
-        //for i
     }     //if draw_borders
 }
 
 static std::vector<BaseInterface::Room::BaseTalk *> active_talks;
 
 BaseInterface::Room::BaseTalk::BaseTalk(const std::string &msg, const std::string &ind, bool only_one)
-        : BaseObj(ind), curchar(0), curtime(0), message(msg) {
+        : BaseObj(ind), curchar(0), curtime(0.0), message(msg) {
     if (only_one) {
         active_talks.clear();
     }
@@ -651,29 +662,33 @@ void BaseInterface::Room::BaseText::Draw(BaseInterface *base) {
     const int base_max_height = configuration().graphics.bases.max_height;
     if (base_max_width > 0 && base_max_height > 0) {
         text.setResolution(static_cast<float>(base_max_width), static_cast<float>(base_max_height));
-        int ox = 0, oy = 0;
+        int ox = 0;
+        int oy = 0;
         baseLetterboxOffset(ox, oy);
         text.setOffset(static_cast<float>(ox), static_cast<float>(oy));
     }
     const float base_text_background_alpha = configuration().graphics.bases.text_background_alpha_flt;
-    GFXColor tmpbg(text.background_color);
-    bool transparent = (0 == tmpbg.a);
+    GFXColor const tmpbg(text.background_color);
+    bool const transparent = (0 == tmpbg.a);
     if (transparent) {
-        GFXColor temp_background_color( 0, 0, 0, base_text_background_alpha );
+        GFXColor const temp_background_color( 0, 0, 0, base_text_background_alpha );
         text.background_color = static_cast<ImU32>(temp_background_color);
     }
     if (!transparent && text.GetText().empty()) {
-        float posx, posy, wid, hei;
+        float posx;
+        float posy;
+        float wid;
+        float hei;
         text.GetPos(posy, posx);
         text.GetSize(wid, hei);
 
-        GFXColor tmp_color(text.background_color);
+        GFXColor const tmp_color(text.background_color);
         GFXColorf(tmp_color);
         const float verts[4 * 3] = {
-                posx, hei, 0.0f,
-                wid, hei, 0.0f,
-                wid, posy, 0.0f,
-                posx, posy, 0.0f,
+                posx, hei, 0.0F,
+                wid, hei, 0.0F,
+                wid, posy, 0.0F,
+                posx, posy, 0.0F,
         };
         GFXDraw(GFXQUAD, verts, 4);
         GFXColor4f(1, 1, 1, 1);
@@ -688,7 +703,7 @@ void RunPython(const char *filnam) {
     VS_LOG(trace, "Run python:\n");
     VS_LOG(trace, (boost::format("%1%\n") % filnam));
 #endif
-    if (filnam[0]) {
+    if (filnam[0] != 0) {
         if (filnam[0] == '#' && filnam[1] != '\0') {
             ::Python::reseterrors();
             VegaPyRunString(filnam);
@@ -700,7 +715,7 @@ void RunPython(const char *filnam) {
 }
 
 void BaseInterface::Room::BasePython::Draw(BaseInterface *base) {
-    timeleft += GetElapsedTime() / getTimeCompression();
+    timeleft += static_cast<float>(GetElapsedTime() / getTimeCompression());
     if (timeleft >= maxtime) {
         timeleft = 0;
         VS_LOG(debug, "Running python script...");
@@ -725,44 +740,40 @@ void BaseInterface::Room::BaseTalk::Draw(BaseInterface *base) {
         return;
     }
     curtime += GetElapsedTime() / getTimeCompression();
-    const float delay = configuration().graphics.text_delay_flt;
-    if ((std::find(active_talks.begin(), active_talks.end(),
-            this) == active_talks.end())
-            || (curchar >= message.size() && curtime > ((delay * message.size()) + 2))) {
-        curtime = 0;
-        std::vector<BaseObj *>::iterator ind = std::find(base->rooms[base->curroom]->objs.begin(),
-                base->rooms[base->curroom]->objs.end(),
-                this);
-        if (ind != base->rooms[base->curroom]->objs.end()) {
+    const double delay = configuration().graphics.text_delay_dbl;
+    if ((boost::range::find(active_talks, this) == active_talks.end())
+            || (curchar >= message.size() && curtime > ((delay * static_cast<double>(message.size())) + 2))) {
+        curtime = 0.0;
+        const auto ind = boost::range::find(base->rooms_[base->cur_room_]->objs, this);
+        if (ind != base->rooms_[base->cur_room_]->objs.end()) {
             *ind = nullptr;
         }
-        std::vector<BaseTalk *>::iterator ind2 = std::find(active_talks.begin(), active_talks.end(), this);
+        const auto ind2 = boost::range::find(active_talks, this);
         if (ind2 != active_talks.end()) {
             *ind2 = nullptr;
         }
-        base->othtext.SetText("");
+        base->other_text_.SetText("");
         delete this;
         return;         //do not do ANYTHING with 'this' after the previous statement...
     }
     if (curchar < message.size()) {
-        const float inbetween = configuration().graphics.text_speed_flt;
+        const double inbetween = configuration().graphics.text_speed_dbl;
         if (curtime > inbetween) {
-            base->othtext.SetText(message.substr(0, ++curchar));
-            curtime = 0;
+            base->other_text_.SetText(message.substr(0, ++curchar));
+            curtime = 0.0;
         }
     }
     hastalked = true;
 }
 
+/// Finds which link the mouse is hovering over, if any. Returns the index of that link, or -1 if none
 int BaseInterface::Room::MouseOver(BaseInterface *base, float x, float y) const {
-    for (size_t i = 0; i < links.size(); i++) {
-        if (links[i]) {
-            if (x >= links[i]->x
+    for (size_t i = 0; i < links.size(); ++i) {
+        if ((links[i] != nullptr) && (x >= links[i]->x
                     && x <= (links[i]->x + links[i]->wid)
                     && y >= links[i]->y
-                    && y <= (links[i]->y + links[i]->hei)) {
-                return i;
-            }
+                    && y <= (links[i]->y + links[i]->hei))) {
+            return static_cast<int>(i);
         }
     }
     return -1;
@@ -781,24 +792,22 @@ BaseInterface *BaseInterface::CurrentBase = nullptr;
 
 bool RefreshGUI() {
     bool retval = false;
-    if (_Universe->AccessCockpit()) {
-        if (BaseInterface::CurrentBase) {
-            if (_Universe->AccessCockpit()->GetParent() == BaseInterface::CurrentBase->caller.GetUnit()) {
-                if (BaseInterface::CurrentBase->CallComp) {
+    if ((_Universe->AccessCockpit() != nullptr) && (BaseInterface::CurrentBase != nullptr) &&
+            (_Universe->AccessCockpit()->GetParent() == BaseInterface::CurrentBase->caller.GetUnit())) {
+        if (BaseInterface::CurrentBase->CallComp) {
 #ifdef NEW_GUI
-                    globalWindowManager().draw();
-                    return true;
+            globalWindowManager().draw();
+            return true;
 
 #else
-                    return RefreshInterface();
+            return RefreshInterface();
 #endif
-                } else {
-                    BaseInterface::CurrentBase->Draw();
-                }
-                retval = true;
-            }
+        } else {
+            BaseInterface::CurrentBase->Draw();
         }
+        retval = true;
     }
+
     return retval;
 }
 
@@ -807,9 +816,9 @@ void base_main_loop() {
     Music::MuzakCycle();
 
     GFXBeginScene();
-    if (createdbase) {
-        createdbase = false;
-        AUDStopAllSounds(createdmusic);
+    if (created_base) {
+        created_base = false;
+        AUDStopAllSounds(created_music);
     }
 
     // ImGui Init
@@ -821,21 +830,24 @@ void base_main_loop() {
 
     // The base screen is a letterboxed viewport (base-aspect). Size/position the
     // main window to that rect; fall back to fullscreen when no letterbox applies.
-    int vx = 0, vy = 0, vw = 0, vh = 0;
+    int vx = 0;
+    int vy = 0;
+    int vw = 0;
+    int vh = 0;
     if (base_viewport_rect(vx, vy, vw, vh)) {
-        ImGui::SetNextWindowPos(ImVec2((float)vx, (float)vy), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2((float)vw, (float)vh), ImGuiCond_Always);
+        ImGui::SetNextWindowPos(ImVec2(static_cast<float>(vx), static_cast<float>(vy)), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(static_cast<float>(vw), static_cast<float>(vh)), ImGuiCond_Always);
     } else {
         ImGui::SetNextWindowPos(ImVec2(0, 0), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2((float)configuration().graphics.resolution_x,
-                                       (float)configuration().graphics.resolution_y), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(static_cast<float>(configuration().graphics.resolution_x),
+                                       static_cast<float>(configuration().graphics.resolution_y)), ImGuiCond_Always);
     }
     ImGui::Begin("main_window", nullptr, window_flags);
 
     // hide the mouse cursor, we got a cooler one!
     ImGui::SetMouseCursor(ImGuiMouseCursor_None);
     
-    bool refresh_result = RefreshGUI();
+    bool const refresh_result = RefreshGUI();
 
     // ImGui End Frame
     ImGui::End();
@@ -858,9 +870,9 @@ void base_main_loop() {
 
 void BaseInterface::Room::Click(BaseInterface *base, float x, float y, int button, int state) {
     if (button == WS_LEFT_BUTTON) {
-        int linknum = MouseOver(base, x, y);
-        if (linknum >= 0) {
-            Link *link = links[linknum];
+        int const link_num = MouseOver(base, x, y);
+        if (link_num >= 0) {
+            Link *link = links[link_num];
             if (link) {
                 link->Click(base, x, y, button, state);
             }
@@ -966,12 +978,12 @@ void BaseInterface::Room::Click(BaseInterface *base, float x, float y, int butto
             }
         }
 #else
-        if (state == WS_MOUSE_UP && links.size()) {
+        if (state == WS_MOUSE_UP && !links.empty()) {
             size_t count = 0;
             while (count++ < links.size()) {
-                Link *curlink = links[base->curlinkindex++ % links.size()];
-                if (curlink) {
-                    const std::pair<int,int> pair = CalculateAbsoluteXY(curlink->x + curlink->wid/2, curlink->y + curlink->hei/2);
+                Link const *cur_link = links[base->index_of_link_mouse_currently_over_++ % links.size()];
+                if (cur_link) {
+                    const std::pair<int,int> pair = CalculateAbsoluteXY(cur_link->x + (cur_link->wid/2), cur_link->y + (cur_link->hei/2));
                     const int x = pair.first;
                     const int y = pair.second;                    
                     winsys_warp_pointer(x, y);
@@ -984,72 +996,72 @@ void BaseInterface::Room::Click(BaseInterface *base, float x, float y, int butto
     }
 }
 
-void BaseInterface::MouseOver(int xbeforecalc, int ybeforecalc) {
+void BaseInterface::MouseOver(const int x_before_calc, const int y_before_calc) {
     // Base-room hitboxes lay out against the base resolution (like the base text), so
     // map the logical mouse position through the base letterbox into base normalized
     // -1..1 coordinates. A mouse in the letterbox bars is not over the base.
-    float x = 0.0f, y = 0.0f;
-    if (!mouseToBaseNormalized(xbeforecalc, ybeforecalc, x, y)) {
-        x = 2.0f; y = 2.0f;   // far outside [-1,1] -> MouseOver finds no link
+    float x = 0.0F;
+    float y = 0.0F;
+    if (!mouseToBaseNormalized(x_before_calc, y_before_calc, x, y)) {
+        x = 2.0F; y = 2.0F;   // far outside [-1,1] -> MouseOver finds no link
     }
 
-    int i = rooms[curroom]->MouseOver(this,
-            x,
-            y); //FIXME Whatever this is, it shouldn't be named just "i"; & possibly should be size_t
-    Room::Link *link = nullptr;
-    Room::Link *hotlink = nullptr;
-    if (i >= 0) {
-        link = rooms[curroom]->links[i];
+    int new_link_index = rooms_[cur_room_]->MouseOver(this, x, y);
+    Room::Link *new_link = nullptr;
+    Room::Link *old_link = nullptr;
+    if (new_link_index >= 0 && new_link_index < static_cast<int>(rooms_[cur_room_]->links.size())) {
+        new_link = rooms_[cur_room_]->links[new_link_index];
     }
-    if (lastmouseindex >= 0 && lastmouseindex < static_cast<int>(rooms[curroom]->links.size())) {
-        hotlink = rooms[curroom]->links[lastmouseindex];
+    if (index_of_link_mouse_over_last_ >= 0 && index_of_link_mouse_over_last_ < static_cast<int>(rooms_[cur_room_]->links.size())) {
+        old_link = rooms_[cur_room_]->links[index_of_link_mouse_over_last_];
     }
-    if (hotlink && (lastmouseindex != i)) {
-        hotlink->MouseLeave(this, x, y, getMouseButtonMask());
+    if (old_link && (index_of_link_mouse_over_last_ != new_link_index)) {
+        old_link->MouseLeave(this, x, y, getMouseButtonMask());
     }
-    if (link && (lastmouseindex != i)) {
-        link->MouseEnter(this, x, y, getMouseButtonMask());
+    if (new_link && (index_of_link_mouse_over_last_ != new_link_index)) {
+        new_link->MouseEnter(this, x, y, getMouseButtonMask());
     }
-    if (link) {
-        link->MouseMove(this, x, y, getMouseButtonMask());
+    if (new_link) {
+        new_link->MouseMove(this, x, y, getMouseButtonMask());
     }
-    lastmouseindex = i;
-    static float overcolor[4] = {1, .666666667, 0, 1};
-    static float inactivecolor[4] = {0, 1, 0, 1};
-    if (link) {
-        curtext.SetText(link->text);
+    index_of_link_mouse_over_last_ = new_link_index;
+    static constexpr float overcolor[4] = {1, .666666667, 0, 1};
+    static constexpr float inactive_color[4] = {0, 1, 0, 1};
+    if (new_link) {
+        cur_text_.SetText(new_link->text);
     } else {
-        curtext.SetText(rooms[curroom]->deftext);
+        cur_text_.SetText(rooms_[cur_room_]->deftext);
     }
-    if (link && link->pythonfile != "#") {
+    if (new_link && new_link->pythonfile != "#") {
         const GFXColor temp_link_color(overcolor[0], overcolor[1], overcolor[2], overcolor[3]);
-        curtext.color = static_cast<ImU32>(temp_link_color);
-        mousePointerStyle = MOUSE_POINTER_HOVER;
+        cur_text_.color = static_cast<ImU32>(temp_link_color);
+        mouse_pointer_style_ = MOUSE_POINTER_HOVER;
     } else {
-        const GFXColor temp_inactive_color(inactivecolor[0], inactivecolor[1], inactivecolor[2], inactivecolor[3]);
-        curtext.color = static_cast<ImU32>(temp_inactive_color);
-        mousePointerStyle = MOUSE_POINTER_NORMAL;
+        const GFXColor temp_inactive_color(inactive_color[0], inactive_color[1], inactive_color[2], inactive_color[3]);
+        cur_text_.color = static_cast<ImU32>(temp_inactive_color);
+        mouse_pointer_style_ = MOUSE_POINTER_NORMAL;
     }
     const bool draw_always = configuration().graphics.bases.location_marker_draw_always;
-    const float defined_distance = configuration().graphics.bases.location_marker_distance_flt;
+    const double defined_distance = configuration().graphics.bases.location_marker_distance_dbl;
     if (!draw_always) {
-        for (i = 0; i < static_cast<int>(rooms[curroom]->links.size()); i++) {
-            const float cx = (rooms[curroom]->links[i]->x + (rooms[curroom]->links[i]->wid / 2)); //get the x center of the location
-            const float cy = (rooms[curroom]->links[i]->y + (rooms[curroom]->links[i]->hei / 2)); //get the y center of the location
-            const float dist_cur2link = sqrt(std::pow((cx - x), 2) + std::pow((cy - y), 2));
+        for (new_link_index = 0; new_link_index < static_cast<int>(rooms_[cur_room_]->links.size()); new_link_index++) {
+            const float cx = (rooms_[cur_room_]->links[new_link_index]->x + (rooms_[cur_room_]->links[new_link_index]->wid / 2)); //get the x center of the location
+            const float cy = (rooms_[cur_room_]->links[new_link_index]->y + (rooms_[cur_room_]->links[new_link_index]->hei / 2)); //get the y center of the location
+            const double dist_cur2link = std::sqrt(std::pow((cx - x), 2) + std::pow((cy - y), 2));
             if (dist_cur2link < defined_distance) {
-                rooms[curroom]->links[i]->alpha = (1 - (dist_cur2link / defined_distance));
+                rooms_[cur_room_]->links[new_link_index]->alpha = static_cast<float>(1.0 - (dist_cur2link / defined_distance));
             } else {
-                rooms[curroom]->links[i]->alpha = 1;
+                rooms_[cur_room_]->links[new_link_index]->alpha = 1.0F;
             }
         }
     }
 }
 
 void BaseInterface::Click(int xint, int yint, int button, int state) {
-    float nx = 0.0f, ny = 0.0f;
+    float nx = 0.0F;
+    float ny = 0.0F;
     if (mouseToBaseNormalized(xint, yint, nx, ny)) {
-        rooms[curroom]->Click(this, nx, ny, button, state);
+        rooms_[cur_room_]->Click(this, nx, ny, button, state);
     }
 }
 
@@ -1135,24 +1147,24 @@ void BaseInterface::Key(unsigned int ch, unsigned int mod, bool release, int x, 
 }
 
 void BaseInterface::GotoLink(int linknum) {
-    othtext.SetText("");
-    if (static_cast<int>(rooms.size()) > linknum && linknum >= 0) {
-        curlinkindex = 0;
-        curroom = linknum;
-        curtext.SetText(rooms[curroom]->deftext);
-        mousePointerStyle = MOUSE_POINTER_NORMAL;
+    other_text_.SetText("");
+    if (static_cast<int>(rooms_.size()) > linknum && linknum >= 0) {
+        index_of_link_mouse_currently_over_ = 0;
+        cur_room_ = linknum;
+        cur_text_.SetText(rooms_[cur_room_]->deftext);
+        mouse_pointer_style_ = MOUSE_POINTER_NORMAL;
     } else {
 #ifndef BASE_MAKER
         VS_LOG_AND_FLUSH(fatal,
-                (boost::format("\nWARNING: base room #%d tried to go to an invalid index: #%d") % curroom
+                (boost::format("\nWARNING: base room #%d tried to go to an invalid index: #%d") % cur_room_
                         % linknum));
         assert(0);
 #else
-        while (rooms.size() <= linknum) {
-            rooms.push_back( new Room() );
+        while (rooms_.size() <= linknum) {
+            rooms_.push_back( new Room() );
             char roomnum[50];
             sprintf( roomnum, "Room #%d", linknum );
-            rooms.back()->deftext = roomnum;
+            rooms_.back()->deftext = roomnum;
         }
         GotoLink( linknum );
 #endif
@@ -1169,7 +1181,7 @@ BaseInterface::~BaseInterface() {
 #endif
     CurrentBase = nullptr;
     restore_main_loop();
-    for (auto & room : rooms) {
+    for (auto & room : rooms_) {
         delete room;
     }
 }
@@ -1184,12 +1196,12 @@ static void base_keyboard_cb(unsigned int ch, unsigned int mod, bool release, in
     amods |= (mod & (WSK_MOD_LCTRL | WSK_MOD_RCTRL)) ? KB_MOD_CTRL : 0;
     amods |= (mod & (WSK_MOD_LALT | WSK_MOD_RALT)) ? KB_MOD_ALT : 0;
     setActiveModifiers(amods);
-    unsigned int shiftedch =
+    unsigned int const shiftedch =
             ((WSK_MOD_LSHIFT == (mod & WSK_MOD_LSHIFT)) || (WSK_MOD_RSHIFT == (mod & WSK_MOD_RSHIFT))) ? shiftup(ch)
                     : ch;
     if (BaseInterface::CurrentBase && !BaseInterface::CurrentBase->CallComp) {
         //Flush buffer
-        if (base_keyboard_queue.size()) {
+        if (!base_keyboard_queue.empty()) {
             BaseInterface::ProcessKeyboardBuffer();
         }
         //Send directly to base interface handlers
@@ -1209,7 +1221,7 @@ void BaseInterface::InitCallbacks() {
     CurrentBase = this;
     CallComp = false;
     const bool simulate_while_at_base = configuration().physics.simulate_while_docked;
-    if (!(simulate_while_at_base || _Universe->numPlayers() > 1)) {
+    if (!simulate_while_at_base && _Universe->numPlayers() <= 1) {
         GFXLoop(base_main_loop);
     }
 }
@@ -1220,18 +1232,16 @@ BaseInterface::Room::Talk::Talk(const std::string &ind, const std::string &pytho
     gameMessage last;
     int i = 0;
     vector<std::string> who;
-    string newmsg;
-    string newsound;
-    who.push_back("bar");
-    while ((mission->msgcenter->last(i++, last, who))) {
-        newmsg = last.message;
-        newsound = "";
-        string::size_type first = newmsg.find_first_of("[");
+    who.emplace_back("bar");
+    while (Mission::msgcenter->last(i++, last, who)) {
+        std::string newmsg   = last.message;
+        std::string newsound = "";
         {
-            string::size_type last = newmsg.find_first_of("]");
-            if (first != string::npos && (first + 1) < newmsg.size()) {
-                newsound = newmsg.substr(first + 1, last - first - 1);
-                newmsg = newmsg.substr(0, first);
+            std::string::size_type const first_char = newmsg.find_first_of('[');
+            std::string::size_type const last_char  = newmsg.find_first_of(']');
+            if (first_char != string::npos && (first_char + 1) < newmsg.size()) {
+                newsound = newmsg.substr(first_char + 1, last_char - first_char - 1);
+                newmsg   = newmsg.substr(0, first_char);
             }
         }
         this->say.push_back(newmsg);
@@ -1243,12 +1253,11 @@ BaseInterface::Room::Talk::Talk(const std::string &ind, const std::string &pytho
 double compute_light_dot(Unit *base, Unit *un) {
     StarSystem *ss = base->getStarSystem();
     double ret = -1;
-    Unit *st;
     Unit *base_owner = nullptr;
     if (ss) {
+        Unit *st;
         _Universe->pushActiveStarSystem(ss);
-        un_iter ui = ss->getUnitList().createIterator();
-        for (; (st = *ui); ++ui) {
+        for (un_iter ui = ss->getUnitList().createIterator(); (st = *ui) != nullptr; ++ui) {
             if (st->isPlanet()) {
                 if (vega_dynamic_cast_ptr<Planet>(st)->hasLights()) {
 #ifdef VS_DEBUG
@@ -1262,9 +1271,8 @@ double compute_light_dot(Unit *base, Unit *un) {
                     }
 #endif
                 } else {
-                    un_iter ui = vega_dynamic_cast_ptr<Planet>(st)->satellites.createIterator();
-                    Unit *ownz = nullptr;
-                    for (; (ownz = *ui); ++ui) {
+                    un_iter ui2 = vega_dynamic_cast_ptr<Planet>(st)->satellites.createIterator();
+                    for (Unit  const*ownz = nullptr; (ownz = *ui2) != nullptr; ++ui2) {
                         if (ownz == base) {
                             base_owner = st;
                         }
@@ -1284,10 +1292,10 @@ double compute_light_dot(Unit *base, Unit *un) {
 }
 
 const char *compute_time_of_day(Unit *base, Unit *un) {
-    if (!base || !un) {
+    if ((base == nullptr) || (un == nullptr)) {
         return "day";
     }
-    float rez = compute_light_dot(base, un);
+    float const rez = static_cast<float>(compute_light_dot(base, un));
     if (rez > .2) {
         return "day";
     }
@@ -1300,53 +1308,54 @@ const char *compute_time_of_day(Unit *base, Unit *un) {
 extern void ExecuteDirector();
 
 BaseInterface::BaseInterface(const char *basefile, Unit *base, Unit *un) :
-        curtext(vs_config->getColor("Base_Text_Color_Foreground", GFXColor(0, 1, 0, 1)),
+        cur_text_(vs_config->getColor("Base_Text_Color_Foreground", GFXColor(0, 1, 0, 1)),
                 vs_config->getColor("Base_Text_Color_Background", GFXColor(0, 0, 0, 1))),
-        othtext(vs_config->getColor("Fixer_Text_Color_Foreground", GFXColor(1, 1, .5, 1)),
+        other_text_(vs_config->getColor("Fixer_Text_Color_Foreground", GFXColor(1, 1, .5, 1)),
                 vs_config->getColor("FixerTextColor_Background", GFXColor(0, 0, 0, 1))) {
     CurrentBase = this;
     CallComp = false;
-    lastmouseindex = 0;
-    enabledj = true;
-    createdbase = true;
-    midloop = false;
-    terminate_scheduled = false;
-    createdmusic = -1;
+    index_of_link_mouse_over_last_ = 0;
+    enable_dj_ = true;
+    created_base = true;
+    mid_loop_ = false;
+    terminate_scheduled_ = false;
+    created_music = -1;
     caller = un;
-    curroom = 0;
-    curlinkindex = 0;
+    cur_room_ = 0;
+    index_of_link_mouse_currently_over_ = 0;
     this->baseun = base;
-    float x, y;
-    curtext.GetCharSize(x, y);
-    curtext.SetCharSize(x * 2, y * 2);
-    curtext.SetSize(1 - .01, -2);
-    othtext.GetCharSize(x, y);
-    othtext.SetCharSize(x * 2, y * 2);
-    othtext.SetSize(1 - .01, -.75);
+    float x;
+    float y;
+    cur_text_.GetCharSize(x, y);
+    cur_text_.SetCharSize(x * 2, y * 2);
+    cur_text_.SetSize(1 - .01, -2);
+    other_text_.GetCharSize(x, y);
+    other_text_.SetCharSize(x * 2, y * 2);
+    other_text_.SetSize(1 - .01, -.75);
 
-    std::string fac = base ? FactionUtil::GetFaction(base->faction) : "neutral";
+    std::string fac = (base != nullptr) ? FactionUtil::GetFaction(base->faction) : "neutral";
     if (base && fac == "neutral") {
         fac = UniverseUtil::GetGalaxyFaction(UnitUtil::getUnitSystemFile(base));
     }
     Load(basefile, compute_time_of_day(base, un), fac.c_str());
-    createdmusic = AUDHighestSoundPlaying();
+    created_music = AUDHighestSoundPlaying();
     if (base && un) {
         vector<string> vec;
         vec.push_back(base->name);
-        int cpt = _Universe->whichPlayerStarship(un);
+        int const cpt = _Universe->whichPlayerStarship(un);
         if (un->IsPlayerShip()) {
             saveStringList(cpt, mission_key, vec);
         }
     }
-    if (!rooms.size()) {
+    if (rooms_.empty()) {
         VS_LOG(error, (boost::format("ERROR: there are no rooms in basefile \"%1%%2%%3%\" ...\n")
                 % basefile
                 % compute_time_of_day(base, un)
                 % BASE_EXTENSION));
-        rooms.push_back(new Room());
-        rooms.back()->deftext = "ERROR: No rooms specified...";
+        rooms_.push_back(new Room());
+        rooms_.back()->deftext = "ERROR: No rooms specified...";
 #ifndef BASE_MAKER
-        rooms.back()->objs.push_back(new Room::BaseShip(-1, 0, 0, 0, 0, -1, 0, 1, 0, QVector(0, 0, 2), "default room"));
+        rooms_.back()->objs.push_back(new Room::BaseShip(-1, 0, 0, 0, 0, -1, 0, 1, 0, QVector(0, 0, 2), "default room"));
         BaseUtil::Launch(0, "default room", -1, -1, 1, 2, "ERROR: No rooms specified... - Launch");
         BaseUtil::Comp(0, "default room", 0, -1, 1, 2, "ERROR: No rooms specified... - Computer",
                 "Cargo Upgrade Info ShipDealer News Missions");
@@ -1400,11 +1409,11 @@ void BaseInterface::Room::Comp::Click(BaseInterface *base, float x, float y, int
 }
 
 void BaseInterface::Terminate() {
-    if (midloop) {
-        terminate_scheduled = true;
+    if (mid_loop_) {
+        terminate_scheduled_ = true;
     } else {
-        Unit *un = caller.GetUnit();
-        int cpt = _Universe->whichPlayerStarship(un);
+        Unit  const*un = caller.GetUnit();
+        int const cpt = _Universe->whichPlayerStarship(un);
         if (un && cpt >= 0) {
             vector<string> vec;
             vec.push_back(string());
@@ -1422,16 +1431,15 @@ void BaseInterface::Room::Launch::Click(BaseInterface *base, float x, float y, i
     if (state == WS_MOUSE_UP) {
         Link::Click(base, x, y, button, state);
         const bool auto_undock_var = configuration().physics.automatic_undock;
-        bool auto_undock = auto_undock_var;
+        bool const auto_undock = auto_undock_var;
         Unit *bas = base->baseun.GetUnit();
         Unit *playa = base->caller.GetUnit();
 
-        if (playa && bas) {
-            if (((playa->name == "eject") || (playa->name == "ejecting") || (playa->name == "pilot")
-                    || (playa->name == "Pilot") || (playa->name == "Eject")) && (bas->faction == playa->faction)) {
-                playa->name = "return_to_cockpit";
-            }
+        if ((playa && bas) && (((playa->name == "eject") || (playa->name == "ejecting") || (playa->name == "pilot")
+                || (playa->name == "Pilot") || (playa->name == "Eject")) && (bas->faction == playa->faction))) {
+            playa->name = "return_to_cockpit";
         }
+
         if ((playa && bas) && (auto_undock || (playa->name == "return_to_cockpit"))) {
             playa->UnDock(bas);
             CommunicationMessage c(bas, playa, nullptr, 0);
@@ -1511,15 +1519,15 @@ void BaseInterface::Room::Talk::Click(BaseInterface *base, float x, float y, int
     if (state == WS_MOUSE_UP) {
         Link::Click(base, x, y, button, state);
         if (index >= 0) {
-            delete base->rooms[curroom]->objs[index];
-            base->rooms[curroom]->objs[index] = nullptr;
+            delete base->rooms_[curroom]->objs[index];
+            base->rooms_[curroom]->objs[index] = nullptr;
             index = -1;
-            base->othtext.SetText("");
-        } else if (say.size()) {
-            curroom = base->curroom;
+            base->other_text_.SetText("");
+        } else if (!say.empty()) {
+            curroom = base->cur_room_;
             const size_t sayindex = VegaRandom::Instance().RandomSizeTLessThan(say.size());
-            base->rooms[curroom]->objs.push_back(new Room::BaseTalk(say[sayindex], "currentmsg", true));
-            if (soundfiles[sayindex].size() > 0) {
+            base->rooms_[curroom]->objs.push_back(new Room::BaseTalk(say[sayindex], "currentmsg", true));
+            if (!soundfiles[sayindex].empty()) {
                 int sound = AUDCreateSoundWAV(soundfiles[sayindex], false);
                 if (sound == -1) {
                     VS_LOG(error, (boost::format("\nCan't find the sound file %1%\n") % soundfiles[sayindex].c_str()));
@@ -1536,55 +1544,51 @@ void BaseInterface::Room::Talk::Click(BaseInterface *base, float x, float y, int
 }
 
 void BaseInterface::Room::Link::Click(BaseInterface *base, float x, float y, int button, int state) {
-    unsigned int buttonmask = getMouseButtonMask();
-    if (state == WS_MOUSE_UP) {
-        if (eventMask & UpEvent) {
-            static std::string evtype("up");
-            BaseUtil::SetMouseEventData(evtype, x, y, buttonmask);
-            RunPython(this->pythonfile.c_str());
-        }
+    unsigned int const button_mask = getMouseButtonMask();
+    if ((state == WS_MOUSE_UP) && ((eventMask & UpEvent) != 0U)) {
+        static std::string const evtype("up");
+        BaseUtil::SetMouseEventData(evtype, x, y, button_mask);
+        RunPython(this->pythonfile.c_str());
     }
-    if (state == WS_MOUSE_UP) {
-        //For now, the same. Eventually, we'll want click & double-click
-        if (eventMask & ClickEvent) {
-            static std::string evtype("click");
-            BaseUtil::SetMouseEventData(evtype, x, y, buttonmask);
-            RunPython(this->pythonfile.c_str());
-        }
+
+    // For now, the same. Eventually, we'll want click & double-click
+    if ((state == WS_MOUSE_UP) && ((eventMask & ClickEvent) != 0U)) {
+        static std::string const evtype("click");
+        BaseUtil::SetMouseEventData(evtype, x, y, button_mask);
+        RunPython(this->pythonfile.c_str());
     }
-    if (state == WS_MOUSE_DOWN) {
-        if (eventMask & DownEvent) {
-            static std::string evtype("down");
-            BaseUtil::SetMouseEventData(evtype, x, y, buttonmask);
-            RunPython(this->pythonfile.c_str());
-        }
+
+    if ((state == WS_MOUSE_DOWN) && ((eventMask & DownEvent) != 0U)) {
+        static std::string const evtype("down");
+        BaseUtil::SetMouseEventData(evtype, x, y, button_mask);
+        RunPython(this->pythonfile.c_str());
     }
 }
 
-void BaseInterface::Room::Link::MouseMove(::BaseInterface *base, float x, float y, int buttonmask) {
+void BaseInterface::Room::Link::MouseMove(::BaseInterface *base, float x, float y, const int button_mask) {
     //Compiling Python code each mouse movement == Bad idea!!!
     //If this support is needed we will need to use Python-C++ inheritance.
     //Like the Execute() method of AI and Mission classes.
     //Even better idea: Rewrite the entire BaseInterface python interface.
-    if (eventMask & MoveEvent) {
-        static std::string evtype("move");
-        BaseUtil::SetMouseEventData(evtype, x, y, buttonmask);
+    if ((eventMask & MoveEvent) != 0U) {
+        static std::string const evtype("move");
+        BaseUtil::SetMouseEventData(evtype, x, y, button_mask);
         RunPython(this->pythonfile.c_str());
     }
 }
 
-void BaseInterface::Room::Link::MouseEnter(::BaseInterface *base, float x, float y, int buttonmask) {
-    if (eventMask & EnterEvent) {
-        static std::string evtype("enter");
-        BaseUtil::SetMouseEventData(evtype, x, y, buttonmask);
+void BaseInterface::Room::Link::MouseEnter(::BaseInterface *base, float x, float y, const int button_mask) {
+    if ((eventMask & EnterEvent) != 0U) {
+        static std::string const evtype("enter");
+        BaseUtil::SetMouseEventData(evtype, x, y, button_mask);
         RunPython(this->pythonfile.c_str());
     }
 }
 
-void BaseInterface::Room::Link::MouseLeave(::BaseInterface *base, float x, float y, int buttonmask) {
-    if (eventMask & LeaveEvent) {
-        static std::string evtype("leave");
-        BaseUtil::SetMouseEventData(evtype, x, y, buttonmask);
+void BaseInterface::Room::Link::MouseLeave(::BaseInterface *base, float x, float y, const int button_mask) {
+    if ((eventMask & LeaveEvent) != 0U) {
+        static std::string const evtype("leave");
+        BaseUtil::SetMouseEventData(evtype, x, y, button_mask);
         RunPython(this->pythonfile.c_str());
     }
     clickbtn = -1;
@@ -1628,7 +1632,7 @@ static void AnimationDraw() {
 
 void BaseInterface::Draw() {
     // Some operations cannot be performed in the middle of a Draw() loop
-    midloop = true;
+    mid_loop_ = true;
 
     GFXColor(0, 0, 0, 0);
     SetupViewport();
@@ -1637,20 +1641,21 @@ void BaseInterface::Draw() {
         AnimatedTexture::UpdateAllFrame();
     }
     Room::BaseTalk::hastalked = false;
-    rooms[curroom]->Draw(this);
+    rooms_[cur_room_]->Draw(this);
     AnimationDraw();
 
     // Base room text lays out against the base resolution, matching the base art,
     // and is offset by the letterbox window position so it lands inside the window.
     const float base_max_w = static_cast<float>(configuration().graphics.bases.max_width);
     const float base_max_h = static_cast<float>(configuration().graphics.bases.max_height);
-    if (base_max_w > 0.0f && base_max_h > 0.0f) {
-        int lb_ox = 0, lb_oy = 0;
+    if (base_max_w > 0.0F && base_max_h > 0.0F) {
+        int lb_ox = 0;
+        int lb_oy = 0;
         baseLetterboxOffset(lb_ox, lb_oy);
-        curtext.setResolution(base_max_w, base_max_h);
-        curtext.setOffset(static_cast<float>(lb_ox), static_cast<float>(lb_oy));
-        othtext.setResolution(base_max_w, base_max_h);
-        othtext.setOffset(static_cast<float>(lb_ox), static_cast<float>(lb_oy));
+        cur_text_.setResolution(base_max_w, base_max_h);
+        cur_text_.setOffset(static_cast<float>(lb_ox), static_cast<float>(lb_oy));
+        other_text_.setResolution(base_max_w, base_max_h);
+        other_text_.setOffset(static_cast<float>(lb_ox), static_cast<float>(lb_oy));
     }
 
     glViewport(0, 0, native_resolution_x, native_resolution_y);
@@ -1660,42 +1665,42 @@ void BaseInterface::Draw() {
     // in the ImGui path -- so reading it here gives a stale value and the text lands well up the
     // screen. Work the line height out from the font the text is drawn at instead, and sit the
     // mirrored label one and a half lines above the bottom of the base window.
-    const float base_height = std::max(1.0f, base_max_h);
-    const float line_height = 1.5f * configuration().graphics.font_point_flt / (0.5f * base_height);
-    curtext.SetPos(-.99, -1 + line_height);
+    const float base_height = std::max(1.0F, base_max_h);
+    const float line_height = 1.5F * configuration().graphics.font_point_flt / (0.5F * base_height);
+    cur_text_.SetPos(-.99, -1 + line_height);
 
-    if (curtext.GetText().find("XXX") != 0) {
-        GFXColor tmpbg(curtext.background_color);
-        bool transparent = (0 == tmpbg.a);
+    if (cur_text_.GetText().find("XXX") != 0) {
+        GFXColor const tmpbg(cur_text_.background_color);
+        bool const transparent = (0 == tmpbg.a);
         if (transparent) {
-            GFXColor temp_background_color( 0, 0, 0, base_text_background_alpha );
-            curtext.background_color = static_cast<ImU32>(temp_background_color);
+            GFXColor const temp_background_color( 0, 0, 0, base_text_background_alpha );
+            cur_text_.background_color = static_cast<ImU32>(temp_background_color);
         }
-        vega_text::DrawTextPlane(curtext, curtext.GetText(), transparent);
-        curtext.background_color = static_cast<ImU32>(tmpbg);
+        vega_text::DrawTextPlane(cur_text_, cur_text_.GetText(), transparent);
+        cur_text_.background_color = static_cast<ImU32>(tmpbg);
     }
-    othtext.SetPos(-.99, 1);
+    other_text_.SetPos(-.99, 1);
 
-    if (othtext.GetText().length() != 0) {
-        GFXColor tmpbg(othtext.background_color);
-        bool transparent = (0 == tmpbg.a);
+    if (!other_text_.GetText().empty()) {
+        GFXColor const tmpbg(other_text_.background_color);
+        bool const transparent = (0 == tmpbg.a);
         if (transparent) {
-            GFXColor temp_background_color( 0, 0, 0, base_text_background_alpha );
-            othtext.background_color = static_cast<ImU32>(temp_background_color);
+            GFXColor const temp_background_color( 0, 0, 0, base_text_background_alpha );
+            other_text_.background_color = static_cast<ImU32>(temp_background_color);
         }
-        vega_text::DrawTextPlane(othtext, othtext.GetText(), transparent);
-        othtext.background_color= static_cast<ImU32>(tmpbg);
+        vega_text::DrawTextPlane(other_text_, other_text_.GetText(), transparent);
+        other_text_.background_color= static_cast<ImU32>(tmpbg);
     }
     SetupViewport();
-    EndGUIFrame(mousePointerStyle);
+    EndGUIFrame(mouse_pointer_style_);
 
     glViewport(0, 0, native_resolution_x, native_resolution_y);
 
     Unit *un = caller.GetUnit();
-    Unit *base = baseun.GetUnit();
+    Unit  const*base = baseun.GetUnit();
     if (un && (!base)) {
         VS_LOG(error, "Error: Base NULL");
-        mission->msgcenter->add("game", "all", "[Computer] Docking unit destroyed. Emergency launch initiated.");
+        Mission::msgcenter->add("game", "all", "[Computer] Docking unit destroyed. Emergency launch initiated.");
         for (size_t i = 0; i < un->pImage->dockedunits.size(); i++) {
             if (un->pImage->dockedunits[i]->uc.GetUnit() == base) {
                 un->FreeDockingPort(i);
@@ -1711,25 +1716,22 @@ void BaseInterface::Draw() {
 
     // Some operations cannot be performed in the middle of a Draw() loop
     // If any of them are scheduled for deferred execution, do so now
-    midloop = false;
-    if (terminate_scheduled) {
+    mid_loop_ = false;
+    if (terminate_scheduled_) {
         Terminate();
     }
 }
 
 void BaseInterface::ProcessKeyboardBuffer() {
-    if (CurrentBase) {
-        if (!CurrentBase->CallComp) {
-            for (std::vector<unsigned int>::iterator it = base_keyboard_queue.begin(); it != base_keyboard_queue.end();
-                    ++it) {
-                CurrentBase->Key(*it, 0, false, 0, 0);
-                CurrentBase->Key(*it, 0, true, 0, 0);
-            }
-            base_keyboard_queue.clear();
+    if (CurrentBase && (!CurrentBase->CallComp)) {
+        for (unsigned int  const& it : base_keyboard_queue) {
+            CurrentBase->Key(it, 0, false, 0, 0);
+            CurrentBase->Key(it, 0, true, 0, 0);
         }
+        base_keyboard_queue.clear();
     }
 }
 
-void BaseInterface::setDJEnabled(bool enabled) {
-    enabledj = enabled;
+void BaseInterface::setDJEnabled(const bool enabled) {
+    enable_dj_ = enabled;
 }

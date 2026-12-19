@@ -166,8 +166,8 @@ void BaseInterface::Room::EndXML(FILE *fp) const {
 
 void BaseInterface::EndXML(FILE *fp) const {
     VSFileSystem::vs_fprintf(fp, "import Base\n\n");
-    for (int i = 0; i < rooms.size(); i++) {
-        rooms[i]->EndXML(fp);
+    for (int i = 0; i < rooms_.size(); i++) {
+        rooms_[i]->EndXML(fp);
     }
 }
 

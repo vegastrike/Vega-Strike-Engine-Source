@@ -89,10 +89,10 @@ inline BaseInterface::Room *CheckRoom(int room) {
     if (!BaseInterface::CurrentBase) {
         return nullptr;
     }
-    if (room < 0 || room >= static_cast<int>(BaseInterface::CurrentBase->rooms.size())) {
+    if (room < 0 || room >= static_cast<int>(BaseInterface::CurrentBase->rooms_.size())) {
         return nullptr;
     }
-    return BaseInterface::CurrentBase->rooms[room];
+    return BaseInterface::CurrentBase->rooms_[room];
 }
 
 /*
@@ -162,9 +162,9 @@ int Room(const std::string &text) {
     if (!BaseInterface::CurrentBase) {
         return -1;
     }
-    BaseInterface::CurrentBase->rooms.push_back(new BaseInterface::Room());
-    BaseInterface::CurrentBase->rooms.back()->deftext = text;
-    return BaseInterface::CurrentBase->rooms.size() - 1;
+    BaseInterface::CurrentBase->rooms_.push_back(new BaseInterface::Room());
+    BaseInterface::CurrentBase->rooms_.back()->deftext = text;
+    return static_cast<int>(BaseInterface::CurrentBase->rooms_.size()) - 1;
 }
 
     void Texture(int room, std::string index, std::string file, float x, float y) {
@@ -739,7 +739,7 @@ void MessageToRoom(int room, std::string text) {
     if (!BaseInterface::CurrentBase) {
         return;
     }
-    BaseInterface::CurrentBase->rooms[room]->objs
+    BaseInterface::CurrentBase->rooms_[room]->objs
             .push_back(new BaseInterface::Room::BaseTalk(text, "currentmsg", true));
 }
 
@@ -747,7 +747,7 @@ void EnqueueMessageToRoom(int room, std::string text) {
     if (!BaseInterface::CurrentBase) {
         return;
     }
-    BaseInterface::CurrentBase->rooms[room]->objs
+    BaseInterface::CurrentBase->rooms_[room]->objs
             .push_back(new BaseInterface::Room::BaseTalk(text, "currentmsg", false));
 }
 
@@ -755,14 +755,14 @@ void Message(std::string text) {
     if (!BaseInterface::CurrentBase) {
         return;
     }
-    MessageToRoom(BaseInterface::CurrentBase->curroom, text);
+    MessageToRoom(BaseInterface::CurrentBase->cur_room_, std::move(text));
 }
 
 void EnqueueMessage(std::string text) {
     if (!BaseInterface::CurrentBase) {
         return;
     }
-    EnqueueMessageToRoom(BaseInterface::CurrentBase->curroom, text);
+    EnqueueMessageToRoom(BaseInterface::CurrentBase->cur_room_, std::move(text));
 }
 
 void EraseLink(const int room, std::string index) {
@@ -789,7 +789,7 @@ int GetCurRoom() {
     if (!BaseInterface::CurrentBase) {
         return -1;
     }
-    return BaseInterface::CurrentBase->curroom;
+    return BaseInterface::CurrentBase->cur_room_;
 }
 
 void SetCurRoom(int room) {
@@ -807,7 +807,7 @@ int GetNumRoom() {
     if (!BaseInterface::CurrentBase) {
         return -1;
     }
-    return BaseInterface::CurrentBase->rooms.size();
+    return static_cast<int>(BaseInterface::CurrentBase->rooms_.size());
 }
 
 bool BuyShip(std::string name, bool my_fleet, bool force_base_inventory) {
@@ -925,4 +925,3 @@ void ExitGame() {
     CockpitKeys::QuitNow();
 }
 }
-
