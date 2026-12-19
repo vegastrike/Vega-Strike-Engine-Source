@@ -81,8 +81,8 @@
  */
 
 static SDL_Window *window = nullptr;
-static SDL_Surface *screen = nullptr;
 static SDL_Renderer *renderer = nullptr;
+static SDL_GLContext gl_context = nullptr;
 
 static winsys_display_func_t display_func = nullptr;
 static winsys_idle_func_t idle_func = nullptr;
@@ -634,8 +634,8 @@ static bool setup_sdl_video_mode() {
     }
 
     operation_description = (boost::format("SDL_GL_CreateContext(%1%)") % window).str();
-    SDL_GLContext context = SDL_GL_CreateContext(window);
-    if (context) {
+    gl_context = SDL_GL_CreateContext(window);
+    if (gl_context != nullptr) {
         VS_LOG_SDL_SUCCESS(operation_description);
     } else {
         VS_LOG_SDL_ERROR(operation_description);
@@ -646,8 +646,8 @@ static bool setup_sdl_video_mode() {
     VS_LOG_SDL_INFO((boost::format("GL Renderer: %1%") % glGetString(GL_RENDERER)).str());
     VS_LOG_SDL_INFO((boost::format("GL Version: %1%") % glGetString(GL_VERSION)).str());
 
-    operation_description = (boost::format("SDL_GL_MakeCurrent(%1%, %2%)") % window % context).str();
-    if (SDL_GL_MakeCurrent(window, context)) {
+    operation_description = (boost::format("SDL_GL_MakeCurrent(%1%, %2%)") % window % gl_context).str();
+    if (SDL_GL_MakeCurrent(window, gl_context)) {
         VS_LOG_SDL_SUCCESS(operation_description);
     } else {
         VS_LOG_SDL_ERROR(operation_description);
@@ -675,7 +675,7 @@ static bool setup_sdl_video_mode() {
             font_file.clear();
         }
     }
-    InitGui(window, &context, configuration().graphics.font_point_dbl,
+    InitGui(window, &gl_context, configuration().graphics.font_point_dbl,
             font_file.empty() ? nullptr : font_file.c_str());
 
     return true;
@@ -691,11 +691,21 @@ static bool setup_sdl_video_mode() {
 static std::once_flag winsys_cleanup_flag;
 
 static void DoCleanup() {
-    // Revert resolution by exiting fullscreen
-    SDL_SetWindowFullscreen(window, false);
-
-    CleanupGui();
+    if (window != nullptr) {
+        // Leave fullscreen and let the compositor settle before the context goes away.
+        SDL_SetWindowFullscreen(window, false);
+        SDL_SyncWindow(window);
+    }
+    CleanupGui();            // ImGui backends still need the live context
     freeMouseCursors();
+    if (gl_context != nullptr) {
+        SDL_GL_DestroyContext(gl_context);
+        gl_context = nullptr;
+    }
+    if (window != nullptr) {
+        SDL_DestroyWindow(window);
+        window = nullptr;
+    }
     SDL_Quit();
 }
 
@@ -737,11 +747,13 @@ void winsys_init(int *argc, char **argv, char const *window_title, char const *i
 
     //signal( SIGSEGV, SIG_DFL );
     SDL_Surface *icon = nullptr;
-    if (icon_title) {
+    if (icon_title != nullptr) {
         icon = SDL_LoadBMP(icon_title);
     }
-    if (icon) {
+    if (icon != nullptr) {
         SDL_SetSurfaceColorKey(icon, true, static_cast<Uint32*>(icon->pixels)[0]);
+        SDL_DestroySurface(icon);
+        icon = nullptr;
     }
     /*
      * Init video
@@ -753,11 +765,17 @@ void winsys_init(int *argc, char **argv, char const *window_title, char const *i
     SDL_GL_SetAttribute( SDL_GL_STENCIL_SIZE, 8 );
 #endif
 
-    if (!setup_sdl_video_mode()) {
-        winsys_init(argc, argv, window_title, icon_title);
-    } else {
-        glutInit(argc, argv);
+    static constexpr int kMaxVideoModeAttempts = 3;
+    for (int attempt = 0; attempt < kMaxVideoModeAttempts; ++attempt) {
+        if (setup_sdl_video_mode()) {
+            glutInit(argc, argv);   // keep existing GLUT arg handling
+            return;
+        }
+        // Release the partial window before trying again, so a persistently
+        // failing mode doesn't stack windows, contexts or atexit handlers.
+        winsys_cleanup();
     }
+    VS_LOG_FLUSH_EXIT(fatal, "Could not set up a video mode", 1);
 }
 
 void winsys_shutdown() {
