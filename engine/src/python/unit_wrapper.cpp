@@ -45,6 +45,8 @@ typedef boost::python::dict BoostPythonDictionary;
 #include "src/python/unit_wrapper_class.h"
 #include "src/python/unit_from_to_python.h"
 #include "cmd/weapon_info.h"
+#include "cmd/component_pricing.h"
+#include <set>
 #if _MSC_VER <= 1200
 #else
 #include "src/python/define_odd_unit_functions.h"
@@ -318,3 +320,63 @@ BoostPythonDictionary UnitWrapper::GetMountInfo(int index) const {
     return rv;
 }
 
+// The ship's own components that need restoration, by the name the damage report shows each
+// under, with how much of it still works and whether it is part of the ship itself rather than
+// an item the ship carries for it (which scripts may already list as that item):
+// {name: (percent_operational, integral)}
+BoostPythonDictionary UnitWrapper::GetDamagedComponents() {
+    BoostPythonDictionary rv;
+    Unit *un = GetUnit();
+    if (un == nullptr) {
+        return rv;
+    }
+
+    std::set<std::string> integral;
+    for (const Cargo &item : un->IntegralComponentItems()) {
+        integral.insert(item.GetName());
+    }
+
+    for (const HudText &text : un->DamagedComponents()) {
+        rv[text.name] = VS_BOOST_MAKE_TUPLE_2(text.component->PercentOperational(),
+                                              integral.count(text.name) > 0);
+    }
+    return rv;
+}
+
+// What the base charges to restore one of the ship's own components, the same figure as its
+// Basic Repair: (price, replacement), where replacement means the component is destroyed and
+// would be replaced rather than repaired. (0, False) when there is no such component or base.
+boost::python::tuple UnitWrapper::ComponentRepairQuote(std::string name, UnitWrapper base) {
+    Unit *un = GetUnit();
+    Unit *base_unit = base.GetUnit();
+    if (un == nullptr || base_unit == nullptr) {
+        return VS_BOOST_MAKE_TUPLE_2(0.0, false);
+    }
+
+    const Component *component = un->ComponentByName(name);
+    if (component == nullptr) {
+        return VS_BOOST_MAKE_TUPLE_2(0.0, false);
+    }
+
+    const ServiceQuote quote = ServiceQuoteFor(un, base_unit, component, PlayerShipPrice());
+    return VS_BOOST_MAKE_TUPLE_2(quote.price, quote.replacement);
+}
+
+// Restores one of the ship's own damaged components, repairing it or, if that can't fix it,
+// replacing it. Charges nothing: the script decides what that costs.
+// Returns "Repaired", "Replaced", or "None" when there was nothing to put right.
+std::string UnitWrapper::ServiceComponent(std::string name) {
+    Unit *un = GetUnit();
+    if (un == nullptr) {
+        return "None";
+    }
+
+    switch (un->ServiceComponent(name)) {
+        case ComponentService::Repaired:
+            return "Repaired";
+        case ComponentService::Replaced:
+            return "Replaced";
+        default:
+            return "None";
+    }
+}
