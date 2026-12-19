@@ -50,8 +50,8 @@ class Music {
     UnitContainer p;
     int song; //currently playing song
     int lastlist;
-    float vol;
-    float soft_vol;
+    float vol{};
+    float soft_vol{};
     float soft_vol_up_latency;
     float soft_vol_down_latency;
 
@@ -159,12 +159,12 @@ private:
     void     *a_thread;
     HANDLE    musicinfo_mutex;
 #else
-    pthread_t a_thread;
-    pthread_mutex_t musicinfo_mutex;
+    pthread_t a_thread{};
+    pthread_mutex_t musicinfo_mutex{};
 #endif
 
     int thread_initialized;
-    volatile bool moredata;
+    volatile bool moredata{};
     volatile bool music_loaded;
     volatile bool killthread;
     volatile bool threadalive;
