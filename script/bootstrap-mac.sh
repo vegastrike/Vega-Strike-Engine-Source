@@ -2,6 +2,10 @@
 ##
 # bootstrap-mac.sh
 #
+# Installs the build dependencies for Vega Strike on macOS using Homebrew, and
+# generates script/vega-env.sh, which the other scripts in this directory source
+# in order to pick up the environment variables that Homebrew needs.
+#
 # Vega Strike - Space Simulation, Combat and Trading
 # Copyright (C) 2001-2026 The Vega Strike Contributors:
 # Project creator: Daniel Horn
@@ -27,6 +31,9 @@
 #
 
 set -e
+
+# shellcheck source=script/vega-env-generate.sh
+. "$(dirname "${BASH_SOURCE[0]}")/vega-env-generate.sh"
 
 UPDATE_ALL_SYSTEM_PACKAGES="${1:-1}"
 
@@ -115,8 +122,8 @@ brew ls --versions cmake || brew install cmake
 brew install mesa-glu freeglut
 
 # Keep these lines! Otherwise you will likely get PFNGL... not found errors.
-ln -s "$(brew --prefix)/include/GL" "$(brew --prefix)/include/OpenGL"
-ln -s "$(brew --prefix)/include/GL" "$(brew --prefix)/include/GLUT"
+ln -sfn "$(brew --prefix)/include/GL" "$(brew --prefix)/include/OpenGL"
+ln -sfn "$(brew --prefix)/include/GL" "$(brew --prefix)/include/GLUT"
 
 # MacOS 13+ needs Vorbis support
 brew install vorbis-tools
@@ -138,24 +145,20 @@ echo "          Homebrew Prefix: ${HOMEBREW_PREFIX}"
 echo "             Homebrew Bin: ${HOMEBREW_BIN}"
 echo "      Homebrew Python Bin: ${HOMEBREW_PYTHON_BIN}"
 
-# Homebrew tooling needs to come first in the path search
-export PATH=${HOMEBREW_BIN}:${HOMEBREW_PYTHON_BIN}:${PATH}
-
 HOMEBREW_PYTHON_VERSION=$("${HOMEBREW_PYTHON_BIN}"/python${BUILD_WITH_PYTHON_VERSION} -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')")
 echo "  Detected Python Version: ${HOMEBREW_PYTHON_VERSION}"
 
 # Ensure it uses the correct Python version
 # Do not set PYTHONHOME or PYTHONPATH; otherwise some odd errors will come up as
 # it's not necessary
-export HOMEBREW_PYTHON3_CFLAGS="$(${HOMEBREW_BIN}/python${BUILD_WITH_PYTHON_VERSION}-config --cflags)"
-export HOMEBREW_PYTHON3_LDFLAGS="$(${HOMEBREW_BIN}/python${BUILD_WITH_PYTHON_VERSION}-config --ldflags)"
+HOMEBREW_PYTHON3_CFLAGS="$("${HOMEBREW_BIN}"/python${BUILD_WITH_PYTHON_VERSION}-config --cflags)"
+HOMEBREW_PYTHON3_LDFLAGS="$("${HOMEBREW_BIN}"/python${BUILD_WITH_PYTHON_VERSION}-config --ldflags)"
 echo "   Homebrew Python CFlags: ${HOMEBREW_PYTHON3_CFLAGS}"
 echo "  Homebrew Python LDFlags: ${HOMEBREW_PYTHON3_LDFLAGS}"
 
-export HOMEBREW_LIBARCHIVE_PREFIX="$(brew --prefix libarchive)"
-export PKG_CONFIG_PATH="${HOMEBREW_LIBARCHIVE_PREFIX}/lib/pkgconfig:${PKG_CONFIG_PATH}"
-export HOMEBREW_LIBARCHIVE_CFLAGS="-I${HOMEBREW_LIBARCHIVE_PREFIX}/include"
-export HOMEBREW_LIBARCHIVE_LDFLAGS="-L${HOMEBREW_LIBARCHIVE_PREFIX}/lib"
+HOMEBREW_LIBARCHIVE_PREFIX="$(brew --prefix libarchive)"
+HOMEBREW_LIBARCHIVE_CFLAGS="-I${HOMEBREW_LIBARCHIVE_PREFIX}/include"
+HOMEBREW_LIBARCHIVE_LDFLAGS="-L${HOMEBREW_LIBARCHIVE_PREFIX}/lib"
 echo "   Homebrew LibArchive CFlags: ${HOMEBREW_LIBARCHIVE_CFLAGS}"
 echo "  Homebrew LibArchive LDFlags: ${HOMEBREW_LIBARCHIVE_LDFLAGS}"
 
@@ -171,8 +174,31 @@ echo " LIBARCHIVE lib: ${HOMEBREW_LIBARCHIVE_PREFIX}/lib contents:"
 ls "${HOMEBREW_LIBARCHIVE_PREFIX}"/lib
 echo " ========================================================================"
 
+# The bootstrap scripts run as their own processes, so anything they export dies
+# with them. Instead of exporting, they generate script/vega-env.sh: everything
+# that can be calculated now is written out as a literal, and the handful of
+# variables that must pick up whatever the sourcing shell already has - PATH,
+# PKG_CONFIG_PATH, CFLAGS and LDFLAGS - are written so that their calculated
+# value is prepended to the value fetched at source time.
+vega_env_start_script "${VEGA_ENV_SCRIPT}" "script/bootstrap-mac.sh"
+
+vega_env_add_export "${VEGA_ENV_SCRIPT}" "HOMEBREW_PREFIX" "${HOMEBREW_PREFIX}"
+vega_env_add_export "${VEGA_ENV_SCRIPT}" "HOMEBREW_BIN" "${HOMEBREW_BIN}"
+vega_env_add_export "${VEGA_ENV_SCRIPT}" "HOMEBREW_PYTHON_BIN" "${HOMEBREW_PYTHON_BIN}"
+vega_env_add_export "${VEGA_ENV_SCRIPT}" "HOMEBREW_PYTHON_VERSION" "${HOMEBREW_PYTHON_VERSION}"
+vega_env_add_export "${VEGA_ENV_SCRIPT}" "HOMEBREW_PYTHON3_CFLAGS" "${HOMEBREW_PYTHON3_CFLAGS}"
+vega_env_add_export "${VEGA_ENV_SCRIPT}" "HOMEBREW_PYTHON3_LDFLAGS" "${HOMEBREW_PYTHON3_LDFLAGS}"
+vega_env_add_export "${VEGA_ENV_SCRIPT}" "HOMEBREW_LIBARCHIVE_PREFIX" "${HOMEBREW_LIBARCHIVE_PREFIX}"
+vega_env_add_export "${VEGA_ENV_SCRIPT}" "HOMEBREW_LIBARCHIVE_CFLAGS" "${HOMEBREW_LIBARCHIVE_CFLAGS}"
+vega_env_add_export "${VEGA_ENV_SCRIPT}" "HOMEBREW_LIBARCHIVE_LDFLAGS" "${HOMEBREW_LIBARCHIVE_LDFLAGS}"
+
+# Homebrew tooling needs to come first in the path search
+vega_env_add_prepend_export "${VEGA_ENV_SCRIPT}" "PATH" "${HOMEBREW_BIN}:${HOMEBREW_PYTHON_BIN}" ":"
+
+vega_env_add_prepend_export "${VEGA_ENV_SCRIPT}" "PKG_CONFIG_PATH" "${HOMEBREW_LIBARCHIVE_PREFIX}/lib/pkgconfig" ":"
+
 # Homebrew needs certain flags set so its installation parts are found
-export CFLAGS="-I${HOMEBREW_PREFIX}/include ${HOMEBREW_PYTHON3_CFLAGS} ${HOMEBREW_LIBARCHIVE_CFLAGS} ${CFLAGS}"
-export LDFLAGS="-L${HOMEBREW_PREFIX}/lib ${HOMEBREW_PYTHON3_LDFLAGS} ${HOMEBREW_LIBARCHIVE_LDFLAGS} ${LDFLAGS}"
-echo "                   CFlags: ${CFLAGS}"
-echo "                  LDFlags: ${LDFLAGS}"
+vega_env_add_prepend_export "${VEGA_ENV_SCRIPT}" "CFLAGS" "-I${HOMEBREW_PREFIX}/include ${HOMEBREW_PYTHON3_CFLAGS} ${HOMEBREW_LIBARCHIVE_CFLAGS}" " "
+vega_env_add_prepend_export "${VEGA_ENV_SCRIPT}" "LDFLAGS" "-L${HOMEBREW_PREFIX}/lib ${HOMEBREW_PYTHON3_LDFLAGS} ${HOMEBREW_LIBARCHIVE_LDFLAGS}" " "
+
+echo "           Vega Strike Env: ${VEGA_ENV_SCRIPT}"
