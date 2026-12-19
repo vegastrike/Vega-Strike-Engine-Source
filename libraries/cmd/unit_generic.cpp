@@ -1534,7 +1534,8 @@ const Unit *loadUnitByCache(std::string name, int faction) {
 bool DestroySystem(float hull_percent, float numhits) {
     const float damage_chance = configuration().physics.damage_chance_flt;
     const float guaranteed_chance = configuration().physics.definite_damage_chance_flt;
-    float chance = 1 - (damage_chance * (guaranteed_chance + hull_percent));
+    // The greater a hull is damaged, the more likely a system is damaged.
+    float chance = 1 - (damage_chance * (guaranteed_chance + (1 - hull_percent)));
     if (numhits > 1) {
         chance = std::pow(chance, numhits);
     }
@@ -1544,7 +1545,8 @@ bool DestroySystem(float hull_percent, float numhits) {
 bool DestroyPlayerSystem(float hull_percent, float numhits) {
     const float damage_chance = configuration().physics.damage_player_chance_flt;
     const float guaranteed_chance = configuration().physics.definite_damage_chance_flt;
-    float chance = 1 - (damage_chance * (guaranteed_chance + hull_percent));
+    // The greater a hull is damaged, the more likely a system is damaged.
+    float chance = 1 - (damage_chance * (guaranteed_chance + (1 - hull_percent)));
     if (numhits > 1) {
         chance = std::pow(chance, numhits);
     }
