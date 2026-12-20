@@ -16,9 +16,6 @@
         "deprecated": true,
         "uninitialized": false
       },
-      "debug": {
-        "output": true
-      },
       "cacheVariables": {
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
       }
@@ -201,16 +198,16 @@
         "VCPKG_HOST_TRIPLET": "x64-win10"
       },
       "cacheVariables": {
+        "CMAKE_FIND_DEBUG_MODE": {
+          "type": "BOOL",
+          "value": false
+        },
         "CMAKE_TOOLCHAIN_FILE": {
           "value": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
           "type": "FILEPATH"
         },
         "VCPKG_TARGET_TRIPLET": "x64-win10",
         "VCPKG_HOST_TRIPLET": "x64-win10"
-      },
-      "debug": {
-        "output": true,
-        "find": true
       },
       "condition": {
         "type": "equals",
@@ -766,13 +763,7 @@
         "CMAKE_TOOLCHAIN_FILE": {
           "value": "cmake/MacPorts.cmake",
           "type": "FILEPATH"
-        },
-        "CMAKE_PREFIX_PATH": "/opt/local",
-        "Boost_INCLUDE_DIR": "/opt/local/libexec/boost/1.87/include",
-        "Boost_DIR": "/opt/local/libexec/boost/1.87/lib/cmake/Boost-1.87.0",
-        "CMAKE_FIND_FRAMEWORK": "LAST",
-        "INSTALL_GTEST": "OFF",
-        "USE_GTEST": "OFF"
+        }
       }
     },
     {

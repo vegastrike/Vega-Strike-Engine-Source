@@ -1,7 +1,7 @@
-name: 'MacOS-Release'
+name: macOS-Homebrew-Release
 permissions:
-    contents: write
-    pull-requests: read
+  contents: write
+  pull-requests: read
 
 on:
   release:
@@ -11,9 +11,6 @@ on:
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
-
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   build:
@@ -32,22 +29,19 @@ jobs:
           - os: macOS-15-intel
             build-type: RelWithDebInfo
             preset-name: macos-pie-enabled-RelWithDebInfo
-            python-version: 3.14.7
+            python-version: 3.14
           - os: macOS-26-intel
             build-type: RelWithDebInfo
             preset-name: macos-pie-enabled-RelWithDebInfo
-            python-version: 3.14.7
+            python-version: 3.14
 
     steps:
       - name: Setup Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: vega-py-setup
         with:
           python-version: ${{ matrix.python-version }}
           update-environment: false
-
-      - name: Install dependencies using homebrew
-        run: brew install boost-python3 gtk+3 gtkglext sdl libvorbis
 
       - name: Install the latest version of Bash so we can rely on it
         run: brew install bash
@@ -57,9 +51,6 @@ jobs:
         with:
           fetch-depth: 2
           submodules: false
-
-      - name: Bootstrap MacOS
-        run: script/bootstrap-mac.sh
 
       - name: Extract tag name and short SHA
         shell: bash
@@ -71,9 +62,9 @@ jobs:
           echo "${TAG_NAME}"
           echo "${SHORT_SHA}"
 
-      - name: Build it
+      - name: Bootstrap, build and package
         env:
-          COMPILER:   ${{ matrix.compiler }}
+          BUILD_WITH_PYTHON_VERSION: ${{ matrix.python-version }}
           Python3_ROOT_DIR: ${{ steps.vega-py-setup.outputs.python-path }}
           Python_ROOT_DIR: ${{ steps.vega-py-setup.outputs.python-path }}
           pythonLocation: ${{ steps.vega-py-setup.outputs.python-path }}
@@ -86,13 +77,9 @@ jobs:
           INSTALL_SDL3_IMAGE: 0
         run: script/cibuild --preset-name="${{ matrix.preset-name }}" --build-type="${{ matrix.build-type }}"
 
-      - name: Package it
-        working-directory: "${{ github.workspace }}"
-        run: cpack -V --preset-name="package-${{ matrix.preset-name }}" -G DragNDrop
-
       - name: Upload the artifacts
-        uses: softprops/action-gh-release@718ea10b132b3b2eba29c1007bb80653f286566b # v3.0.1
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         if: startsWith(github.ref, 'refs/tags/')
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: "${{ secrets.GITHUB_TOKEN }}"
           files: "packages/*.*"

@@ -1427,10 +1427,16 @@ namespace vega_config {
     } dock;
 
     struct {
-        double repair_price_dbl = 5000.0;
-        float repair_price_flt = 5000.0;
-        double sellback_shipping_price_dbl = 6000.0;
-        float sellback_shipping_price_flt = 6000.0;
+        // What a component with no listed part of its own is worth, as a share of the price of
+        // the ship carrying it: the shops' ladders stop well below what capital ships mount.
+        double component_share_dbl = 0.05;
+        float component_share_flt = 0.05;
+        // What a ship too damaged to sell as a ship is worth: never more than this share of what
+        // it cost, and never more than its weight in the cheapest metal.
+        double scrap_price_fraction_dbl = 0.05;
+        float scrap_price_fraction_flt = 0.05;
+        double scrap_price_per_mass_dbl = 5.0;
+        float scrap_price_per_mass_flt = 5.0;
         double ship_sellback_price_dbl = 0.5;
         float ship_sellback_price_flt = 0.5;
         double shipping_price_base_dbl = 0.0;
@@ -1706,7 +1712,7 @@ namespace vega_config {
         float fog_fade_in_percent_flt = 0.5;
         double fog_time_dbl = 0.01;
         float fog_time_flt = 0.01;
-        std::string font = "helvetica12";
+        std::string font = "Roboto";
         bool font_antialias = false;
         double font_point_dbl = 16.0;
         float font_point_flt = 16.0;
@@ -2124,6 +2130,7 @@ namespace vega_config {
             bool print_request_docking = true;
             bool print_ship_type = true;
             bool projectile_means_missile = false;
+            bool radar_point_clouds = true;
             std::string radar_type = "WC";
             double radar_search_extra_radius_dbl = 1000.0;
         float radar_search_extra_radius_flt = 1000.0;
@@ -2289,6 +2296,10 @@ namespace vega_config {
         float auto_pilot_no_enemies_distance_multiplier_flt = 4.0;
         double auto_pilot_planet_radius_percent_dbl = 0.495;
         float auto_pilot_planet_radius_percent_flt = 0.495;
+        // How many times the speed at which the ship can still turn onto its aim in time it may keep:
+        // 1 is that speed exactly, lower holds it back further, 0 turns the rule off.
+        double auto_pilot_spec_turn_speed_factor_dbl = 1.0;
+        float auto_pilot_spec_turn_speed_factor_flt = 1.0;
         bool auto_pilot_terminate = true;
         double auto_pilot_termination_distance_dbl = 2500.0;
         float auto_pilot_termination_distance_flt = 2500.0;
@@ -2379,10 +2390,6 @@ namespace vega_config {
         float extra_space_drag_for_cargo_flt = 0.005;
         bool face_target_on_auto = false;
         bool fire_missing_autotrackers = true;
-        double flt_orthogonal_thrust_smoothing_time_dbl = 1.0;
-        float flt_orthogonal_thrust_smoothing_time_flt = 1.0;
-        double flt_orthogonal_thrust_speed_reduce_factor_dbl = 1.0;
-        float flt_orthogonal_thrust_speed_reduce_factor_flt = 1.0;
         double friendly_auto_radius_dbl = 0.0;
         float friendly_auto_radius_flt = 0.0;
         double game_accel_dbl = 1.0;
@@ -2565,6 +2572,10 @@ namespace vega_config {
         float warp_cruise_mult_flt = 15000.0;
         double warp_curve_degree_dbl = 1.3;
         float warp_curve_degree_flt = 1.3;
+        // The largest fraction of the gap to the nearest unit that one simulation atom may cover at
+        // warp: 0.5 keeps any body at least two atoms away, 0 turns the limit off.
+        double warp_max_step_fraction_dbl = 0.5;
+        float warp_max_step_fraction_flt = 0.5;
         bool warp_is_interstellar = false;
         double warp_orbit_multiplier_dbl = 20.0;
         float warp_orbit_multiplier_flt = 20.0;

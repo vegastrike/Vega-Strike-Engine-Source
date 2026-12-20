@@ -31,7 +31,7 @@
 # along with Vega Strike. If not, see <https://www.gnu.org/licenses/>.
 
 
-CMAKE_MINIMUM_REQUIRED(VERSION 3.21 FATAL_ERROR)
+CMAKE_MINIMUM_REQUIRED(VERSION 3.21...4.3 FATAL_ERROR)
 
 IF (POLICY CMP0054)
     CMAKE_POLICY(SET CMP0054 NEW)
@@ -45,6 +45,10 @@ ENDIF ()
 # We should do something about it instead.
 IF (POLICY CMP0102)
     CMAKE_POLICY(SET CMP0102 OLD)
+ENDIF ()
+
+IF (POLICY CMP0156)
+    CMAKE_POLICY(SET CMP0156 NEW)
 ENDIF ()
 
 IF (POLICY CMP0167)
@@ -113,6 +117,10 @@ PROJECT(Vega_Strike
     CXX C
 )
 
+# Force-unset or disable find debug modes globally
+SET(CMAKE_FIND_DEBUG_MODE OFF CACHE BOOL "Disable verbose find logs" FORCE)
+SET(CMAKE_VERBOSE_MAKEFILE OFF FORCE)
+
 MESSAGE("== Vega Strike Version: ${VEGASTRIKE_VERSION_LONG_STR}")
 
 SET(CMAKE_CXX_STANDARD 14)
@@ -134,13 +142,21 @@ ADD_COMPILE_OPTIONS("$<$<CXX_COMPILER_ID:MSVC>:/FI${Vega_Strike_BINARY_DIR}/engi
                     "$<$<CXX_COMPILER_ID:MSVC>:/wd4244>"
                     "$<$<CXX_COMPILER_ID:MSVC>:/wd4267>"
                     "$<$<CXX_COMPILER_ID:MSVC>:/wd4305>"
-                    "$<$<AND:$<CXX_COMPILER_ID:MSVC>,$<CONFIG:Debug>>:/Z7>"
 )
+SET(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
 # for DEBUG remove all optimizations
 ADD_LINK_OPTIONS(
-        "$<$<AND:$<CXX_COMPILER_ID:MSVC>,$<CONFIG:Debug>>:/DEBUG>"
-        "$<$<AND:$<CXX_COMPILER_ID:MSVC>,$<CONFIG:RelWithDebInfo>>:/DEBUG>"
+        "$<$<AND:$<CXX_COMPILER_ID:MSVC>,$<CONFIG:Debug,RelWithDebInfo>>:/DEBUG>"
 )
+IF (WIN32)
+    ADD_LINK_OPTIONS(
+            # Increase Windows stack size to 8 MB (matching Linux default) to prevent stack overflow
+            # during deep call chains in game initialization. The reserve is virtual address space;
+            # only touched pages are committed to physical memory, so the cost is minimal.
+            "$<$<CXX_COMPILER_ID:MSVC>:/STACK:8388608,1024>"
+            "$<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>>:-Wl,--stack,8388608>"
+    )
+ENDIF ()
 ADD_COMPILE_OPTIONS("$<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>>:-pipe>"
         "$<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>>:-Wall>"
         "$<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>>:-fvisibility=hidden>"
@@ -197,6 +213,7 @@ INCLUDE(CheckTypeSize)
 INCLUDE(CMakePushCheckState)
 SET(SIZEOF_VOID_P CMAKE_SIZEOF_VOID_P)
 
+SET(CMAKE_FIND_APPBUNDLE "LAST")
 SET(CMAKE_FIND_FRAMEWORK "LAST")
 
 #
@@ -327,7 +344,7 @@ ENDIF (Python3_FOUND)
 # Note: we now use Cmake 3.21 and Boost 1.75.
 MESSAGE(STATUS "From now on, always using System Boost (ver. 1.75 or higher)")
 SET(BOOST_PYTHON_COMPONENT "python${Python3_VERSION_MAJOR}${Python3_VERSION_MINOR}")
-FIND_PACKAGE(Boost COMPONENTS ${BOOST_PYTHON_COMPONENT} json log log_setup date_time filesystem thread chrono atomic program_options REQUIRED)
+FIND_PACKAGE(Boost COMPONENTS ${BOOST_PYTHON_COMPONENT} json log log_setup date_time filesystem thread chrono atomic program_options REQUIRED OPTIONAL_COMPONENTS exception)
 MESSAGE(STATUS "Found System Boost version ${Boost_MAJOR_VERSION}.${Boost_MINOR_VERSION}.${Boost_SUBMINOR_VERSION}")
 SET(BOOST_PYTHON_NO_PY_SIGNATURES 1)
 
@@ -509,7 +526,7 @@ IF (CMAKE_SYSTEM_NAME STREQUAL Windows)
     SET(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}_v${VEGASTRIKE_PKG_VERSION_STR}_Windows_${CMAKE_SYSTEM_VERSION}_${CMAKE_SYSTEM_PROCESSOR}")
 ELSEIF (CMAKE_SYSTEM_NAME STREQUAL Darwin)
     MESSAGE(STATUS "Configuring Packaging for macOS")
-    # Mac OS X
+    # macOS
     # There's a few options for MacOSX; not sure what we want to use
     # DragNDrop -> DMG
     #  See https://cmake.org/cmake/help/v3.3/module/CPackDMG.html
@@ -530,12 +547,14 @@ ELSEIF (CMAKE_SYSTEM_NAME STREQUAL Linux)
     # FIND_PACKAGE(LinuxDistro REQUIRED)
 
     # "DEB"
+    STRING(REPLACE "-" "~" VEGASTRIKE_LINUX_PKG_VERSION "${VEGASTRIKE_PKG_VERSION_STR}")
     IF(VS_CAN_BUILD_DEB)
         MESSAGE(STATUS "Configuring Debian Packaging")
         # See https://cmake.org/cmake/help/v3.3/module/CPackDeb.html
         SET(CPACK_DEBIAN_PACKAGE_NAME "Vega-Strike")
+        SET(CPACK_DEBIAN_PACKAGE_PROVIDES "vegastrike")
         SET(CPACK_DEBIAN_PACKAGE_MAINTAINER "maintainers@vega-strike.org")
-        SET(CPACK_DEBIAN_PACKAGE_VERSION "${VEGASTRIKE_PKG_VERSION_STR}")
+        SET(CPACK_DEBIAN_PACKAGE_VERSION "${VEGASTRIKE_LINUX_PKG_VERSION}")
         # Debian Version: /etc/debian_version - <name>/<junk>
         IF (NOT LSB_EXISTS)
             # this still needs to be true so LSB variables are not used below
@@ -597,7 +616,7 @@ ELSEIF (CMAKE_SYSTEM_NAME STREQUAL Linux)
                     ELSE (NOT DEFINED Boost_DERIVED_VERSION)
                         SET(BOOST_VER "${Boost_DERIVED_VERSION}")
                     ENDIF (NOT DEFINED Boost_DERIVED_VERSION)
-                    SET(CPACK_DEBIAN_PACKAGE_DEPENDS "${CPACK_DEBIAN_PACKAGE_DEPENDS}, libjpeg62-turbo, libpng16-16, freeglut3, libgtk-3-0, libvorbis0a, libopenal1, libsdl3-0, libsdl3-image0, xdg-utils, libgl1, libopengl0, libboost-atomic${BOOST_VER}, libboost-chrono${BOOST_VER}, libboost-date-time${BOOST_VER}, libboost-filesystem${BOOST_VER}, libboost-log${BOOST_VER}, libboost-python${BOOST_VER}, libboost-regex${BOOST_VER}, libboost-thread${BOOST_VER}, libboost-json${BOOST_VER}, libboost-program-options${BOOST_VER}")
+                    SET(CPACK_DEBIAN_PACKAGE_DEPENDS "${CPACK_DEBIAN_PACKAGE_DEPENDS}, libjpeg62-turbo, libpng16-16t64, libglut3.12, libgtk-3-0t64, libvorbis0a, libopenal1, libsdl3-0, libsdl3-image0, xdg-utils, libgl1, libopengl0, libboost-atomic${BOOST_VER}, libboost-chrono${BOOST_VER}, libboost-date-time${BOOST_VER}, libboost-filesystem${BOOST_VER}, libboost-log${BOOST_VER}, libboost-python${BOOST_VER}, libboost-regex${BOOST_VER}, libboost-thread${BOOST_VER}, libboost-json${BOOST_VER}, libboost-program-options${BOOST_VER}")
                 ELSE ()
                     MESSAGE(WARNING "!! Unsupported Debian version.")
                 ENDIF ()
@@ -611,7 +630,7 @@ ELSEIF (CMAKE_SYSTEM_NAME STREQUAL Linux)
                     ELSE (NOT DEFINED Boost_DERIVED_VERSION)
                         SET(BOOST_VER "${Boost_DERIVED_VERSION}")
                     ENDIF (NOT DEFINED Boost_DERIVED_VERSION)
-                    SET(CPACK_DEBIAN_PACKAGE_DEPENDS "${CPACK_DEBIAN_PACKAGE_DEPENDS}, libjpeg-turbo8, libpng16-16t64, freeglut3, libgtk-3-0, libvorbis0a, libopenal1, libsdl3-0, libsdl3-image0, xdg-utils, libgl1, libopengl0, ${VEGA_STRIKE_GLU_DEPENDENCY}, libboost-atomic${BOOST_VER}, libboost-chrono${BOOST_VER}, libboost-date-time${BOOST_VER}, libboost-filesystem${BOOST_VER}, libboost-log${BOOST_VER}, libboost-python${BOOST_VER}, libboost-regex${BOOST_VER}, libboost-thread${BOOST_VER}, libboost-program-options${BOOST_VER}")
+                    SET(CPACK_DEBIAN_PACKAGE_DEPENDS "${CPACK_DEBIAN_PACKAGE_DEPENDS}, libjpeg-turbo8, libpng16-16t64, libglut3.12, libgtk-3-0t64, libvorbis0a, libopenal1, libsdl3-0, libsdl3-image0, xdg-utils, libgl1, libopengl0, ${VEGA_STRIKE_GLU_DEPENDENCY}, libboost-atomic${BOOST_VER}, libboost-chrono${BOOST_VER}, libboost-date-time${BOOST_VER}, libboost-filesystem${BOOST_VER}, libboost-log${BOOST_VER}, libboost-python${BOOST_VER}, libboost-regex${BOOST_VER}, libboost-thread${BOOST_VER}, libboost-program-options${BOOST_VER}")
                 ELSEIF (LSB_LINUX_DISTRIBUTION_CODENAME STREQUAL "trixie")
                     SET(CPACK_DEBIAN_PACKAGE_DEPENDS "libpython3.13")
                     IF (NOT DEFINED Boost_DERIVED_VERSION)
@@ -619,7 +638,7 @@ ELSEIF (CMAKE_SYSTEM_NAME STREQUAL Linux)
                     ELSE (NOT DEFINED Boost_DERIVED_VERSION)
                         SET(BOOST_VER "${Boost_DERIVED_VERSION}")
                     ENDIF (NOT DEFINED Boost_DERIVED_VERSION)
-                    SET(CPACK_DEBIAN_PACKAGE_DEPENDS "${CPACK_DEBIAN_PACKAGE_DEPENDS}, libjpeg62-turbo, libpng16-16, freeglut3, libgtk-3-0, libvorbis0a, libopenal1, libsdl3-0, libsdl3-image0, xdg-utils, libgl1, libopengl0, libboost-atomic${BOOST_VER}, libboost-chrono${BOOST_VER}, libboost-date-time${BOOST_VER}, libboost-filesystem${BOOST_VER}, libboost-log${BOOST_VER}, libboost-python${BOOST_VER}, libboost-regex${BOOST_VER}, libboost-thread${BOOST_VER}, libboost-json${BOOST_VER}, libboost-program-options${BOOST_VER}")
+                    SET(CPACK_DEBIAN_PACKAGE_DEPENDS "${CPACK_DEBIAN_PACKAGE_DEPENDS}, libjpeg62-turbo, libpng16-16t64, libglut3.12, libgtk-3-0t64, libvorbis0a, libopenal1, libsdl3-0, libsdl3-image0, xdg-utils, libgl1, libopengl0, libboost-atomic${BOOST_VER}, libboost-chrono${BOOST_VER}, libboost-date-time${BOOST_VER}, libboost-filesystem${BOOST_VER}, libboost-log${BOOST_VER}, libboost-python${BOOST_VER}, libboost-regex${BOOST_VER}, libboost-thread${BOOST_VER}, libboost-json${BOOST_VER}, libboost-program-options${BOOST_VER}")
                 ELSE ()
                     MESSAGE(WARNING "!! Unsupported Debian derivative.")
                 ENDIF ()
@@ -645,6 +664,8 @@ ELSEIF (CMAKE_SYSTEM_NAME STREQUAL Linux)
         SET(CPACK_RPM_PACKAGE_LICENSE "GPLv3") # See LICENSE file
         SET(CPACK_RPM_PACKAGE_URL "https://www.vega-strike.org")
         SET(CPACK_RPM_PACKAGE_NAME "Vega-Strike")
+        SET(CPACK_RPM_PACKAGE_VERSION "${VEGASTRIKE_LINUX_PKG_VERSION}")
+        SET(CPACK_RPM_PACKAGE_PROVIDES "vega-strike = %{version}-%{release}, vegastrike = %{version}-%{release}")
 
         # Figure out the filename
         IF (LINUX_CODENAME)
@@ -664,8 +685,9 @@ ELSEIF (CMAKE_SYSTEM_NAME STREQUAL Linux)
                 ELSE (NOT DEFINED Boost_DERIVED_VERSION)
                     SET(BOOST_VER "${Boost_DERIVED_VERSION}")
                 ENDIF (NOT DEFINED Boost_DERIVED_VERSION)
-                SET(CPACK_RPM_PACKAGE_REQUIRES "libboost_python-py3-${BOOST_VER}, libpython3_13-1_0")
-                SET(CPACK_RPM_PACKAGE_REQUIRES "${CPACK_RPM_PACKAGE_REQUIRES}, libjpeg-turbo, libpng16-16, libglut3, libgtk-3-0, libvorbis0, libopenal0, libglvnd, expat, libboost_log${BOOST_VER}, libboost_filesystem${BOOST_VER}, libboost_thread${BOOST_VER}, libboost_regex${BOOST_VER}, libboost_chrono${BOOST_VER}, libboost_atomic${BOOST_VER}, libboost_json${BOOST_VER}, libboost_program_options${BOOST_VER}")
+                STRING(REPLACE "." "_" BOOST_VER_SUSE "${BOOST_VER}")
+                SET(CPACK_RPM_PACKAGE_REQUIRES "libboost_python-py3-${BOOST_VER_SUSE}, libpython3_13-1_0")
+                SET(CPACK_RPM_PACKAGE_REQUIRES "${CPACK_RPM_PACKAGE_REQUIRES}, libjpeg-turbo, libpng16-16, libglut3, libgtk-3-0, libvorbis0, libopenal1, libSDL3-0, libSDL3_image0, libglvnd, libexpat1, libboost_log${BOOST_VER_SUSE}, libboost_filesystem${BOOST_VER_SUSE}, libboost_thread${BOOST_VER_SUSE}, libboost_regex${BOOST_VER_SUSE}, libboost_chrono${BOOST_VER_SUSE}, libboost_atomic${BOOST_VER_SUSE}, libboost_json${BOOST_VER_SUSE}, libboost_program_options${BOOST_VER_SUSE}")
             ELSE ()
                 MESSAGE (WARNING "Unsupported version of openSUSE")
                 SET(CPACK_RPM_PACKAGE_REQUIRES "")
@@ -679,17 +701,17 @@ ELSEIF (CMAKE_SYSTEM_NAME STREQUAL Linux)
                 SET(CPACK_RPM_PACKAGE_REQUIRES "")
             ENDIF ()
         ELSEIF (LINUX_ID STREQUAL rhel OR LINUX_ID STREQUAL redhat)
-            IF (LINUX_VERSION_ID VERSION_EQUAL 10.2)
+            IF (LINUX_VERSION_ID VERSION_GREATER_EQUAL 10.0 AND LINUX_VERSION_ID VERSION_LESS 11.0)
                 SET(CPACK_RPM_PACKAGE_REQUIRES "python3, boost-python3")
-                SET(CPACK_RPM_PACKAGE_REQUIRES "${CPACK_RPM_PACKAGE_REQUIRES}, libjpeg-turbo, libpng, freeglut, gtk3, libvorbis, openal-soft, SDL3_image, libglvnd, expat, boost-log, boost-filesystem, boost-thread, boost-regex, boost-chrono, boost-atomic, boost-program-options")
+                SET(CPACK_RPM_PACKAGE_REQUIRES "${CPACK_RPM_PACKAGE_REQUIRES}, libjpeg-turbo, libpng, freeglut, gtk3, libvorbis, openal-soft, SDL3, SDL3_image, libglvnd, expat, boost-log, boost-filesystem, boost-thread, boost-regex, boost-chrono, boost-atomic, boost-program-options")
             ELSE ()
                 MESSAGE(WARNING "This version of Red Hat is not currently supported.")
                 SET(CPACK_RPM_PACKAGE_REQUIRES "")
             ENDIF ()
         ELSEIF (LINUX_ID STREQUAL rocky)
-            IF (LINUX_VERSION_ID VERSION_EQUAL  10.2)
+            IF (LINUX_VERSION_ID VERSION_GREATER_EQUAL 10.0 AND LINUX_VERSION_ID VERSION_LESS 11.0)
                 SET(CPACK_RPM_PACKAGE_REQUIRES "python3, boost-python3")
-                SET(CPACK_RPM_PACKAGE_REQUIRES "${CPACK_RPM_PACKAGE_REQUIRES}, libjpeg-turbo, libpng, freeglut, gtk3, libvorbis, openal-soft, SDL3_image, libglvnd, expat, boost-log, boost-filesystem, boost-thread, boost-regex, boost-chrono, boost-atomic, boost-program-options")
+                SET(CPACK_RPM_PACKAGE_REQUIRES "${CPACK_RPM_PACKAGE_REQUIRES}, libjpeg-turbo, libpng, freeglut, gtk3, libvorbis, openal-soft, SDL3, SDL3_image, libglvnd, expat, boost-log, boost-filesystem, boost-thread, boost-regex, boost-chrono, boost-atomic, boost-program-options")
             ELSE ()
                 MESSAGE(WARNING "This version of Rocky Linux is not currently supported.")
                 SET(CPACK_RPM_PACKAGE_REQUIRES "")

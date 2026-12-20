@@ -40,10 +40,13 @@ using VSFileSystem::SaveFile;
 #include "src/universe_util.h"
 #include "src/save_util.h"
 #include <algorithm>                //For std::sort.
+#include <cmath>                    //For std::fabs.
 #include <set>
 #include "root_generic/load_mission.h"
 #include "cmd/planet.h"
+#include "cmd/component_pricing.h"
 #include "cmd/unit_util.h"
+#include "cmd/unit_csv_factory.h"
 #include "cmd/music.h"
 #include "cmd/unit_const_cache.h"
 #include "gui/modaldialog.h"
@@ -400,34 +403,13 @@ static double usedValue(double originalValue) {
 }
 
 
-static double basicRepairPrice(void) {
-    const double price = configuration().economics.repair_price_dbl;
-    return price * g_game.difficulty;
-}
-
-static double GetOperational(Unit *playerUnit, const Cargo *item) {
-    ComponentType type = GetComponentTypeFromName(item->GetName());
-    Component* component = playerUnit->GetComponentByType(type);
-
-    if(component) {
-        return component->PercentOperational();
-    }
-
-    return 0.0;
-}
-
-static double RepairPrice(Unit *playerUnit, const Cargo *item) {
-    // TODO: * configuration()->general.difficulty;
-
-    // TODO: add this to configuration
-    constexpr double kRepairPriceCoefficient = 0.8;
-
-    return kRepairPriceCoefficient * (1-GetOperational(playerUnit, item)) * item->GetPrice();
-}
 
 
 static float SellPrice(Unit *playerUnit, const Cargo *item) {
-    return usedValue(item->GetPrice()) - RepairPrice(playerUnit, item);
+    //A destroyed part is worth less than nothing once its repair cost is taken off, so a dealer
+    //never offers less than what the part weighs in scrap.
+    const double used_price = usedValue(item->GetPrice()) - RepairPrice(playerUnit, item);
+    return static_cast<float>(std::max(used_price, ScrapValue(item->GetPrice(), item->GetMass())));
 }
 
 
@@ -484,7 +466,7 @@ BaseComputer::~BaseComputer(void) {
     }
     //If we are playing muzak, stop it.
     if (m_playingMuzak) {
-        muzak->Skip();
+        Muzak::Skip();
     }
 }
 
@@ -627,7 +609,7 @@ void BaseComputer::switchToControls(DisplayMode mode) {
             m_modeGroups[RAW_DISPLAY_MODE(m_currentDisplay)] = oldControls;
             //Stop playing muzak for the old mode.
             if (m_playingMuzak) {
-                muzak->Skip();
+                Muzak::Skip();
                 m_playingMuzak = false;
             }
         }
@@ -977,7 +959,8 @@ bool BaseComputer::configureUpgradeCommitControls(const Cargo &item, Transaction
         NewButton *commitButton = vega_dynamic_cast_ptr<NewButton>(window()->findControlById("Commit"));
         assert(commitButton != NULL);
         commitButton->setHidden(false);
-        commitButton->setLabel("Buy");
+        //The only row on this list that fixes rather than buys is the repair.
+        commitButton->setLabel(item.GetName() == BASIC_REPAIR_NAME ? "Fix" : "Buy");
         commitButton->setCommand("BuyUpgrade");
 
         NewButton *commitFixButton = vega_dynamic_cast_ptr<NewButton>(window()->findControlById("CommitFix"));
@@ -1020,7 +1003,7 @@ bool BaseComputer::configureUpgradeCommitControls(const Cargo &item, Transaction
                         unhidden = false;
                     }
                 }
-            } 
+            }
         } else if(item.IsWeapon()) {
             if(canReload(m_player.GetUnit(), item.GetName())) {
                 if (commitFixButton) {
@@ -1188,13 +1171,11 @@ void BaseComputer::updateTransactionControlsForSelection(TransactionList *tlist)
                     //Basic repair is implemented entirely in this module.
                     //PriceCargo() doesn't know about it.
                     Unit *playerUnit = m_player.GetUnit();
-                    int multiplier = 1;
+                    double repair_price = 0.0;
                     if (playerUnit) {
-                        multiplier = playerUnit->RepairCost();
+                        repair_price = BasicRepairPrice(playerUnit, baseUnit);
                     }
-                    tempString = (boost::format("Price: #b#%1$.2f#-b#n1.5#")
-                            % (basicRepairPrice() * multiplier))
-                            .str();
+                    tempString = (boost::format("Price: #b#%1$.2f#-b#n1.5#") % repair_price).str();
                 } else {
                     tempString = (boost::format("Price: #b#%1$.2f#-b#n1.5#") % baseUnit->PriceCargo(item.GetName()))
                             .str();
@@ -1267,6 +1248,30 @@ void BaseComputer::updateTransactionControlsForSelection(TransactionList *tlist)
 
                 //********************************************************************************************
             {
+                //A part of the ship itself was not bought, so it has no purchase price of its
+                //own; it is worth what the shops would charge for the nearest thing they sell.
+                Component *ship_component = m_player.GetUnit()->ComponentByName(item.GetName());
+                if (ship_component != nullptr) {
+                    const double ship_price = PlayerShipPrice();
+                    const ServiceQuote quote = ServiceQuoteFor(m_player.GetUnit(), baseUnit, ship_component, ship_price);
+                    descString += "#b#Integral Component, not for sale#-b#n1.5#";
+                    descString += (boost::format("Percent Working: #b#%1$.2f#-b, Value: %2$.2f#n1.5#")
+                            % (ship_component->PercentOperational() * 100.0)
+                            % ComponentPrice(m_player.GetUnit(), baseUnit, ship_component, ship_price))
+                            .str();
+                    descString += (boost::format(quote.replacement ? "Replace Cost: #b#%1$.2f#-b#n1.5#"
+                                                                   : "Repair Cost: #b#%1$.2f#-b#n1.5#")
+                            % quote.price)
+                            .str();
+                    descString += ship_component->GetDescription();
+                    //Say what the fitted part is, when the ship is carrying one.
+                    const std::string part_key = ship_component->GetUpgradeKey();
+                    if (!part_key.empty()) {
+                        descString += Manifest::MPL().GetCargoByName(part_key).GetDescription();
+                    }
+                    break;
+                }
+
                 double percent_working = GetOperational(m_player.GetUnit(), &item);
                 if (percent_working < 1) {
                     //IF DAMAGED
@@ -1299,7 +1304,7 @@ void BaseComputer::updateTransactionControlsForSelection(TransactionList *tlist)
                         descString += getReloadDescription(m_player.GetUnit(), item.GetPrice(), item.GetName());
                     }
                 }
-                
+
                 //********************************************************************************************
                 if (item.GetDescription() == "" || item.GetDescription()[0] != '#') {
                     std::map<std::string, std::string> ship_map = m_player.GetUnit()->UnitToMap();
@@ -1321,7 +1326,7 @@ void BaseComputer::updateTransactionControlsForSelection(TransactionList *tlist)
     string::size_type pic = descString.find('@');
     StaticImageDisplay
             *desc_image = vega_dynamic_cast_ptr<StaticImageDisplay>(window()->findControlById("DescriptionImage"), true);
-    
+
     if (pic != string::npos) {
         std::string texture = descString.substr(pic + 1);
         descString = descString.substr(0, pic);
@@ -1473,8 +1478,11 @@ bool BaseComputer::isTransactionOK(const Cargo &original_item, const Transaction
 
         case BUY_UPGRADE:
             have_money = item.GetPrice() * quantity <= ComponentsManager::credits;
-            have_space = (player_unit->upgrade_space.CanAddCargo(item) || item.IsWeapon());
-            upgrade_already_installed = player_unit->UpgradeAlreadyInstalled(item);
+            //A repair installs nothing, so it needs no room in the upgrade space.
+            have_space = item.GetName() == BASIC_REPAIR_NAME
+                    || player_unit->upgrade_space.CanAddCargo(item) || item.IsWeapon();
+            upgrade_already_installed = item.GetName() != BASIC_REPAIR_NAME
+                    && player_unit->UpgradeAlreadyInstalled(item);
 
             // Simply not allowed
             if (!UpgradeAllowed(item, player_unit)) {
@@ -1609,6 +1617,23 @@ void BaseComputer::loadListPicker(TransactionList &transaction_list,
         if (itemName == "") {
             itemName = beautify(item.GetName());
         }
+
+        //How much of this works, which is what the row says and is coloured by, and what the repair
+        //bill charges against. A component of the ship itself is not a part, so it has no part entry
+        //to look up: ask the component, or every one of them reads as undamaged.
+        double percent_working = 1.0;
+        if (transaction_type == SELL_UPGRADE && m_player.GetUnit()) {
+            const Component *ship_component = m_player.GetUnit()->ComponentByName(item.GetName());
+            percent_working = ship_component != nullptr
+                    ? ship_component->PercentOperational()
+                    : UnitUtil::PercentOperational(item, m_player.GetUnit(), item.GetName(), item.GetCategory(), false);
+            if (percent_working < 1.0) {
+                //A tenth of a percent, so a row that is charged for never reads as though it works
+                //perfectly: 99.7% working rounds to "100% working" at whole numbers.
+                itemName += (boost::format(" (%1$.1f%% working)") % (percent_working * 100.0)).str();
+            }
+        }
+
         if (item.GetQuantity() > 1) {
             //If there is more than one item, show the number of items.
             itemName += " (" + tostring(item.GetQuantity()) + ")";
@@ -1618,9 +1643,6 @@ void BaseComputer::loadListPicker(TransactionList &transaction_list,
         GFXColor final_color;
         if (transaction_type == SELL_UPGRADE && m_player.GetUnit()) {
             //Adjust the base color if the item is 'damaged'
-            double percent_working =
-                    UnitUtil::PercentOperational(item, m_player.GetUnit(), item.GetName(), item.GetCategory(), false);
-
             final_color = GFXColor(
                     (1.0 * percent_working) + (1.0 * (1.0 - percent_working)),
                     (1.0 * percent_working) + (0.0 * (1.0 - percent_working)),
@@ -1927,7 +1949,7 @@ bool BaseComputer::newsPickerChangedSelection(const EventCommandId &command, Con
     }
     //Turn on some cool music.
     const std::string news_song = configuration().audio.news_song;
-    muzak->GotoSong(news_song);
+    Muzak::GotoSong(news_song);
     m_playingMuzak = true;
     return true;
 }
@@ -2006,7 +2028,7 @@ void BaseComputer::loadLoadSaveControls() {
         std::multimap<std::time_t, std::string, std::greater<std::time_t>> save_files{};
         for (boost::filesystem::directory_entry& entry : boost::filesystem::directory_iterator(save_dir_path)) {
             const boost::filesystem::path& filename = entry.path().filename();
-            const std::string filename_string = filename.string();
+            const std::string filename_string = filename.generic_string();
             if (is_regular_file(entry.status())) {
                 const boost::filesystem::path& full_file_path{boost::filesystem::absolute(filename, save_dir_path)};
                 std::time_t last_write_time = boost::filesystem::last_write_time(full_file_path);
@@ -2242,7 +2264,7 @@ void BaseComputer::loadBuyUpgradeControls(void) {
     //Add Basic Repair.
     CargoColor repair;
     repair.cargo.SetName(BASIC_REPAIR_NAME);
-    repair.cargo.SetPrice(basicRepairPrice() * playerUnit->RepairCost());
+    repair.cargo.SetPrice(BasicRepairPrice(playerUnit, baseUnit));
     repair.cargo.SetDescription(BASIC_REPAIR_DESC);
     tlist.masterList.push_back(repair);
 
@@ -2251,13 +2273,14 @@ void BaseComputer::loadBuyUpgradeControls(void) {
     assert(basePicker != nullptr);
     loadListPicker(tlist, *basePicker, BUY_UPGRADE, true);
 
-    //Fix the Basic Repair color.
+    //Colour the Basic Repair row, which is not base inventory, so it stands out from the
+    //upgrades the base is selling.
     SimplePickerCells *baseCells = vega_dynamic_cast_ptr<SimplePickerCells> ( basePicker->cells());
-    SimplePickerCell *repairCell = vega_dynamic_cast_ptr<SimplePickerCell> ( baseCells->cellAt(baseCells->count() - 1));
-    assert(repairCell->text() == BASIC_REPAIR_NAME);
-    if (isClear(repairCell->textColor())) {
-        //Have repair cell, and its color is normal.
-        repairCell->setTextColor(BASIC_REPAIR_TEXT_COLOR());
+    for (int i = 0; i < baseCells->count(); ++i) {
+        SimplePickerCell *cell = vega_dynamic_cast_ptr<SimplePickerCell> ( baseCells->cellAt(i));
+        if (cell->text() == BASIC_REPAIR_NAME && isClear(cell->textColor())) {
+            cell->setTextColor(BASIC_REPAIR_TEXT_COLOR());
+        }
     }
 }
 
@@ -2298,6 +2321,14 @@ void BaseComputer::loadSellUpgradeControls(void) {
     player_filter_vec.push_back("upgrades");
     loadMasterList(playerUnit, playerUnit->upgrade_space, player_filter_vec, inverse_player_filter_vec, false, tlist);     //Get upgrades, but not weapons.
 
+    //Add the ship's own parts, which are not items it carries: what the hull came with,
+    //and the parts it is never without. They are listed, and not for sale.
+    for (const Cargo &component_item : playerUnit->IntegralComponentItems()) {
+        CargoColor component_row;
+        component_row.cargo = component_item;
+        tlist.masterList.push_back(component_row);
+    }
+
     //Sort the tlist.  Better for display, easier to compile into categories, etc.
     std::sort(tlist.masterList.begin(), tlist.masterList.end(), CargoColorSort());
 
@@ -2322,9 +2353,56 @@ bool BaseComputer::changeToUpgradeMode(const EventCommandId &command, Control *c
 }
 
 
-static void BasicRepair(Unit *parent) {
-    // This function does nothing. Kept for compatibility with python API.
-    // TODO: remove
+//Puts one of the ship's own components right, repairing it if it can be and replacing it
+//if it cannot, and charges what that took: the value of the component in proportion to its
+//damage when it is repaired, and in full when it is replaced.
+//Returns the price charged, or nothing when it could not be afforded or did not need it.
+static double RepairShipComponent(Unit *player_unit, Unit *base_unit, const std::string &name) {
+    Component *component = player_unit->ComponentByName(name);
+    if (component == nullptr) {
+        return 0.0;
+    }
+
+    //What the base charges is what it quoted, which is what the row showed.
+    const ServiceQuote quote = ServiceQuoteFor(player_unit, base_unit, component, PlayerShipPrice());
+    if (ComponentsManager::credits.Value() < quote.price) {
+        return 0.0;
+    }
+
+    const ComponentService service = player_unit->ServiceComponent(name);
+    if (service == ComponentService::None) {
+        return 0.0;
+    }
+
+    ComponentsManager::credits -= quote.price;
+    return quote.price;
+}
+
+static void BasicRepair(Unit *parent, Unit *base_unit) {
+    if (parent == nullptr || base_unit == nullptr) {
+        return;
+    }
+
+    const std::vector<HudText> damaged_components = parent->DamagedComponents();
+    if (damaged_components.empty()) {
+        showAlert("Your ship has no damage.  No charge.");
+        return;
+    }
+
+    //Put right as much of it as the player can pay for, one component at a time.
+    double spent = 0.0;
+    for (const HudText &component : damaged_components) {
+        const double paid = RepairShipComponent(parent, base_unit, component.name);
+        if (paid == 0.0) {
+            break;
+        }
+        spent += paid;
+    }
+
+    if (spent == 0.0) {
+        showAlert("You don't have enough credits to repair your ship.");
+        return;
+    }
 }
 
 //The "Operation" classes deal with upgrades.
@@ -2647,14 +2725,14 @@ void BaseComputer::BuyUpgradeOperation::concludeTransaction(void) {
         finish();
         return;
     }
-    
+
     int quantity = 1; // By default, we buy one unit
     if(m_newPart->mounts[0].IsMissileMount()) {
         int mount_size = playerUnit->mounts[m_selectedMount].size;
         const Mount mount = m_newPart->mounts[0];
         const WeaponInfo* info = mount.type;
         int missile_size = as_integer(info->size);
-        
+
         // This is not as clear as it looks.
         // Light missile size is 64. Medium is 128. Light and medium is 192.
         // This hack produces inconsistent but plausible results.
@@ -2665,7 +2743,7 @@ void BaseComputer::BuyUpgradeOperation::concludeTransaction(void) {
 
     if(playerUnit->BuyUpgrade(baseUnit, &m_part, quantity)) {
         double percent = 0;
-        
+
         //Upgrade the ship.
         playerUnit->Upgrade(m_newPart, m_selectedMount, m_selectedTurret, 0, true, percent);
         const bool allow_special_with_weapons = configuration().physics.allow_special_and_normal_gun_combo;
@@ -2675,7 +2753,7 @@ void BaseComputer::BuyUpgradeOperation::concludeTransaction(void) {
         }
     }
     updateUI();
-    
+
     finish();
 }
 
@@ -2870,7 +2948,7 @@ bool BaseComputer::buyUpgrade(const EventCommandId &command, Control *control) {
         Unit *player_unit = m_player.GetUnit();
         if (item->GetName() == BASIC_REPAIR_NAME) {
             if (player_unit) {
-                BasicRepair(player_unit);
+                BasicRepair(player_unit, m_base.GetUnit());
                 if (m_selectedList == nullptr) {
                     return true;
                 }
@@ -2879,6 +2957,7 @@ bool BaseComputer::buyUpgrade(const EventCommandId &command, Control *control) {
             }
             return true;
         }
+
         if (!item->IsWeapon()) {
             if (player_unit) {
                 Unit *base_unit = m_base.GetUnit();
@@ -2930,6 +3009,16 @@ bool BaseComputer::fixUpgrade(const EventCommandId &command, Control *control) {
     Unit *baseUnit = m_base.GetUnit();
 
     if (baseUnit && playerUnit && item) {
+        //One of the ship's own components is put right here, since it is not an upgrade
+        //that can be re-applied - see ServiceComponent.
+        if (playerUnit->ComponentByName(item->GetName()) != nullptr) {
+            if (RepairShipComponent(playerUnit, baseUnit, item->GetName()) == 0.0) {
+                showAlert("You don't have enough credits to repair that.");
+            }
+            refresh();
+            return true;
+        }
+
         if (playerUnit->RepairUpgradeCargo(item, baseUnit, RepairPrice(playerUnit, item))) {
             if (UnitUtil::PercentOperational(*item, playerUnit, item->GetName(), "upgrades/", false) < 1.0) {
                 emergency_downgrade_mode = "EMERGENCY MODE ";
@@ -2950,10 +3039,10 @@ bool BaseComputer::reloadUpgrade(const EventCommandId &command, Control *control
         return false;
     }
 
-    
+
     // Mount name is the name of the weapon as a unit in units.json
     const Unit *weapon = getUnitFromUpgradeName(item->GetName(), FactionUtil::GetUpgradeFaction());
-    
+
     // Something went wrong
     if(!weapon) {
         return false;
@@ -2979,7 +3068,7 @@ bool BaseComputer::reloadUpgrade(const EventCommandId &command, Control *control
             continue;
         }
 
-        // Full reload price is 5% of gun. 
+        // Full reload price is 5% of gun.
         // TODO: make it configurable
         double reload_price = static_cast<double>(ammo_to_reload)/max_ammo * 0.05 * item->GetPrice();
         if(reload_price < playerUnit->credits) {
@@ -3413,22 +3502,31 @@ void BaseComputer::loadShipDealerControls(void) {
 // TODO: move this to ComponentsManager
 bool sellShip(Unit *baseUnit, Unit *playerUnit, Cargo* item, BaseComputer *bcomputer) {
     PlayerShip& ship = PlayerShip::GetShipByIndex(item->index);
-    const double purchase_price = ship.cargo.GetPrice();
+
+    //Selling the ship is the dealer paying for it and charging for getting it here, and never
+    //taking money off the player for a ship that is worth less than the trip to the dealer.
+    const double sale_price = ship.SalePrice();
     const double shipping_price = ship.transfer_price;
 
-    // Transfer the ship to the dealer
-    ComponentsManager::credits -= shipping_price; //transportation cost
-
-    // Sell the ship
-    const double ship_sellback_factor = configuration().economics.ship_sellback_price_dbl;
-    ComponentsManager::credits += ship_sellback_factor * purchase_price; //sellback cost
-
-    // Remove the ship and add to base
-    // This will strip the ship of any modifications including damage and upgrades.
-    // It will revert to blank or template, depending on the cargo name.
+    // Remove the ship from the player's fleet and transfer ownership to the base.
+    // The ship remains in the star system with the base's faction, but its AI is
+    // disabled so it does not participate in combat or navigation.
+    Unit *sold_unit = vega_dynamic_cast_ptr<Unit>(ship.unit);
+    if (!sold_unit) {
+        VS_LOG(error, "Error in sellShip: Ship to be sold is null!");
+        return false;
+    }
     Cargo ship_as_cargo = PlayerShip::RemoveShip(item->index);
+    sold_unit->TransferOwnership(baseUnit);
+
+    // The dealer pays what the ship is worth, less the cost of getting it there.
+    ComponentsManager::credits += std::max(0.0, sale_price - shipping_price);
+
     ship_as_cargo.index = 0; // So it won't be considered a player ship anymore.
     baseUnit->cargo_hold.AddCargo(baseUnit, ship_as_cargo);
+    // Remove the sold ship from collision maps: it's conceptually stored in the base's cargo
+    // hold and should not collide with other objects in the star system.
+    sold_unit->RemoveFromSystem();
 
     if (bcomputer) {
         bcomputer->loadShipDealerControls();
@@ -3441,7 +3539,7 @@ bool BaseComputer::sellShip(const EventCommandId &command, Control *control) {
     Unit *player_unit = m_player.GetUnit();
     Unit *base_unit = m_base.GetUnit();
     Cargo *item = selectedItem();
-    
+
     // Some sanity checks
     if (!(player_unit && base_unit && item && player_unit->IsPlayerShip())) {
         return true;

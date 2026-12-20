@@ -40,8 +40,12 @@
 
 
 #include <cmath>
+#include <cstdlib>
 #include <assert.h>
+#include <mutex>
 #include <sstream>
+
+#include <boost/filesystem.hpp>
 
 #include "gl_globals.h"
 #include "winsys.h"
@@ -385,7 +389,7 @@ static bool get_screen_measurements() {
     usable_logical_window_size.w = 0;
     usable_logical_window_size.h = 0;
 
-    std:string screen_name = "";
+    std::string screen_name = "";
     SDL_DisplayID instance_ID;
     SDL_DisplayMode mode_for_ID;
     int configured_width = configuration().graphics.resolution_x;
@@ -479,7 +483,7 @@ static bool setup_sdl_video_mode() {
     Uint32 video_flags = 0;
     int bpp = 0;
     SDL_Rect display_bounds;
-    std:string screen_name = "";
+    std::string screen_name = "";
     SDL_DisplayID instance_ID;
     SDL_DisplayMode* mode_for_ID = static_cast<SDL_DisplayMode*>(std::calloc(sizeof(SDL_DisplayMode), 1));
     if (mode_for_ID == nullptr) {
@@ -664,11 +668,39 @@ static bool setup_sdl_video_mode() {
     const std::string &font_name = configuration().graphics.font;
     if (!font_name.empty() && font_name != "Roboto") {
         font_file = VSFileSystem::datadir + "/fonts/" + font_name;
+        boost::system::error_code ec;
+        if (!boost::filesystem::exists(font_file, ec)) {
+            VS_LOG(warning, (boost::format("Font file '%1%' is missing; using the embedded font")
+                    % font_file).str());
+            font_file.clear();
+        }
     }
     InitGui(window, &context, configuration().graphics.font_point_dbl,
             font_file.empty() ? nullptr : font_file.c_str());
 
     return true;
+}
+
+/*---------------------------------------------------------------------------*/
+/*!
+ *  Deallocates resources in preparation for program termination
+ *  \author  jfpatry
+ *  \date    Created:  2000-10-19
+ *  \date    Modified: 2000-10-19
+ */
+static std::once_flag winsys_cleanup_flag;
+
+static void DoCleanup() {
+    // Revert resolution by exiting fullscreen
+    SDL_SetWindowFullscreen(window, false);
+
+    CleanupGui();
+    freeMouseCursors();
+    SDL_Quit();
+}
+
+void winsys_cleanup() {
+    std::call_once(winsys_cleanup_flag, DoCleanup);
 }
 
 /*---------------------------------------------------------------------------*/
@@ -681,6 +713,8 @@ static bool setup_sdl_video_mode() {
 
 void winsys_init(int *argc, char **argv, char const *window_title, char const *icon_title) {
     keepRunning = true;
+
+    std::atexit(winsys_cleanup);
 
 #if defined(NO_SDL_JOYSTICK)
     constexpr Uint32 sdl_flags = SDL_INIT_VIDEO;
@@ -723,23 +757,6 @@ void winsys_init(int *argc, char **argv, char const *window_title, char const *i
         winsys_init(argc, argv, window_title, icon_title);
     } else {
         glutInit(argc, argv);
-    }
-}
-
-/*---------------------------------------------------------------------------*/
-/*!
- *  Deallocates resources in preparation for program termination
- *  \author  jfpatry
- *  \date    Created:  2000-10-19
- *  \date    Modified: 2000-10-19
- */
-void winsys_cleanup() {
-    static bool cleanup = false;
-    if (!cleanup) {
-        CleanupGui();
-        cleanup = true;
-        freeMouseCursors();
-        SDL_Quit();
     }
 }
 
@@ -880,9 +897,8 @@ extern int shiftup(int);
 
 void winsys_process_events() {
     SDL_Event event;
-    float     x;
-    float     y;
-    bool      state;
+    float     x{};
+    float     y{};
 
     static unsigned int keysym_to_unicode[256];
     static bool keysym_to_unicode_init = false;
@@ -911,10 +927,8 @@ void winsys_process_events() {
             }
 
             // now the VS processing of events
-            state = false;
             switch (event.type) {
                 case SDL_EVENT_KEY_UP:
-                    state = true;
                     //does same thing as KEYDOWN, but with different state.
                 case SDL_EVENT_KEY_DOWN:
                     // Global (always-active) actions fire in any context (e.g. ConfigKey/Alt+C).
@@ -1067,9 +1081,6 @@ void winsys_atexit(winsys_atexit_func_t func) {
  *  \date    Modified: 2000-10-20
  */
 void winsys_exit(int code) {
-    // Reverting resolution by exiting fullscreen
-    SDL_SetWindowFullscreen(window, false);
-
     winsys_shutdown();
     if (atexit_func) {
         (*atexit_func)();
