@@ -62,7 +62,13 @@ while [ $# -gt 0 ]; do
 done
 
 echo "Re-run bootstrap"
-script/bootstrap 0
+SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/bootstrap"
+if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
+  $("${SCRIPT_PATH}") 0
+else
+  echo "Error locating bootstrap"
+  exit 3
+fi
 
 if [ "$COMPILER" == "gcc" ]
 then
@@ -84,11 +90,25 @@ then
   build_type="${BUILD_TYPE}"
 fi
 
-script/build --preset_name="${preset_name}" --build_type="${build_type}"
+SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/build"
+if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
+  # shellcheck source=script/build
+  "${SCRIPT_PATH}" --preset_name="${preset_name}" --build_type="${build_type}"
+else
+  echo "Error locating build"
+  exit 3
+fi
 
 if [ $IS_RELEASE -eq 1 ]
 then
-  script/package --preset_name="${preset_name}" --build_type="${build_type}"
+  SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/package"
+  if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
+    # shellcheck source=script/package
+    "${SCRIPT_PATH}" --preset_name="${preset_name}" --build_type="${build_type}"
+  else
+    echo "Error locating package"
+    exit 3
+  fi
 else
   PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 script/test --preset_name="${preset_name}" --build_type="${build_type}"
 fi

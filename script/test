@@ -8,7 +8,7 @@
 ##
 # test
 #
-# Copyright (c) 2025 Stephen G. Tuggy and other Vega Strike Contributors
+# Copyright (C) 2025-2026 Stephen G. Tuggy and other Vega Strike Contributors
 #
 # https://github.com/vegastrike/Vega-Strike-Engine-Source
 #
@@ -31,11 +31,17 @@
 set -e
 
 echo "-------------------------"
-echo "--- test | 2026-12-18 ---"
+echo "--- test | 2026-12-20 ---"
 echo "-------------------------"
 
-# shellcheck source=script/vega-env-generate.sh
-. "$(dirname "${BASH_SOURCE[0]}")/vega-env-generate.sh"
+SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/vega-env-generate.sh"
+if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
+  # shellcheck source=script/vega-env-generate.sh
+  . "${SCRIPT_PATH}"
+else
+  echo "Error locating vega-env-generate.sh"
+  exit 3
+fi
 
 # Pick up the build environment that the platform's bootstrap script calculated,
 # if it generated one.

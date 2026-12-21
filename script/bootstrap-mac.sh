@@ -32,8 +32,14 @@
 
 set -e
 
-# shellcheck source=script/vega-env-generate.sh
-. "$(dirname "${BASH_SOURCE[0]}")/vega-env-generate.sh"
+SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/vega-env-generate.sh"
+if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
+  # shellcheck source=script/vega-env-generate.sh
+  . "${SCRIPT_PATH}"
+else
+  echo "Error locating vega-env-generate.sh"
+  exit 3
+fi
 
 UPDATE_ALL_SYSTEM_PACKAGES="${1:-1}"
 
