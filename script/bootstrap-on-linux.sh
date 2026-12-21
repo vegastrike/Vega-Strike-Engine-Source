@@ -374,10 +374,10 @@ function bootstrapOnOpenSuseLeap() {
         libtool \
         libltdl7
 
-        # The Python site-packages directories do not get created automatically on openSUSE. Create them manually.
-        pythonVersion="3.13"
-        mkdir -p /usr/local/lib/python${pythonVersion}/site-packages
-        mkdir -p /usr/lib/python${pythonVersion}/site-packages
+      # The Python site-packages directories do not get created automatically on openSUSE. Create them manually.
+      pythonVersion="3.13"
+      mkdir -p /usr/local/lib/python${pythonVersion}/site-packages
+      mkdir -p /usr/lib/python${pythonVersion}/site-packages
       ;;
     *)
       echo "Sorry, this version of openSUSE Leap is unsupported"
@@ -452,13 +452,13 @@ function bootstrapOnFedora() {
       SDL3_image-devel \
       libtool-ltdl-devel
 
-      # The Python site-packages directory doesn't get created automatically on modern Fedora. Create it manually.
-      if [ ${fedoraVersion} -eq 45 ]; then
-        pythonVersion="3.15"
-      else
-        pythonVersion="3.14"
-      fi
-      mkdir -p /usr/local/lib/python${pythonVersion}/site-packages
+    # The Python site-packages directory doesn't get created automatically on modern Fedora. Create it manually.
+    if [ ${fedoraVersion} -eq 45 ]; then
+      pythonVersion="3.15"
+    else
+      pythonVersion="3.14"
+    fi
+    mkdir -p /usr/local/lib/python${pythonVersion}/site-packages
   else
     echo "Sorry, Fedora ${LINUX_VERSION_ID} is no longer supported"
     exit 2
@@ -529,9 +529,9 @@ function bootstrapOnRedHat() {
         mesa-libGLU-devel \
         libtool-ltdl-devel
 
-        # The Python site-packages directory doesn't get created automatically. Create it manually.
-        pythonVersion="3.12"
-        mkdir -p /usr/local/lib/python${pythonVersion}/site-packages
+      # The Python site-packages directory doesn't get created automatically. Create it manually.
+      pythonVersion="3.12"
+      mkdir -p /usr/local/lib/python${pythonVersion}/site-packages
       ;;
     *)
       echo "Sorry, this version of Red Hat is unsupported"
@@ -604,9 +604,9 @@ function bootstrapOnRockyLinux() {
         mesa-libGLU-devel \
         libtool-ltdl-devel
 
-        # The Python site-packages directory doesn't get created automatically. Create it manually.
-        pythonVersion="3.12"
-        mkdir -p /usr/local/lib/python${pythonVersion}/site-packages
+      # The Python site-packages directory doesn't get created automatically. Create it manually.
+      pythonVersion="3.12"
+      mkdir -p /usr/local/lib/python${pythonVersion}/site-packages
       ;;
     *)
       echo "Sorry, this version of Rocky Linux is unsupported"

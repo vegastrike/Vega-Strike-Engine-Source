@@ -55,7 +55,7 @@ vega_env_add_export() {
   local vega_env_name="$2"
   local vega_env_value="$3"
 
-  vega_env_export_line "${vega_env_name}" "${vega_env_value}" >> "${vega_env_script}"
+  vega_env_export_line "${vega_env_name}" "${vega_env_value}" >>"${vega_env_script}"
 }
 
 # Append a variable that prepends a value known now to a value that is only
@@ -72,7 +72,7 @@ vega_env_add_prepend_export() {
     vega_env_export_line "VEGA_ENV_PREPEND_${vega_env_name}" "${vega_env_value}"
     printf "export %s=\"\${VEGA_ENV_PREPEND_%s}%s\${%s}\"\n" "${vega_env_name}" "${vega_env_name}" "${vega_env_separator}" "${vega_env_name}"
     printf 'unset VEGA_ENV_PREPEND_%s\n' "${vega_env_name}"
-  } >> "${vega_env_script}"
+  } >>"${vega_env_script}"
 }
 
 # Start over with a generated script, recording which script generated it.
@@ -86,13 +86,12 @@ vega_env_start_script() {
     printf '#\n'
     printf '# Regenerate it by running %s again.\n' "${vega_env_generator}"
     printf '\n'
-  } > "${vega_env_script}"
+  } >"${vega_env_script}"
 }
 
 # Return 0 when there is a generated script/vega-env.sh to load.
 vega_env_script_exists() {
-  if [ -f "${VEGA_ENV_SCRIPT}" ] && [ -r "${VEGA_ENV_SCRIPT}" ]
-  then
+  if [ -f "${VEGA_ENV_SCRIPT}" ] && [ -r "${VEGA_ENV_SCRIPT}" ]; then
     return 0
   else
     return 1
@@ -104,8 +103,7 @@ vega_env_script_exists() {
 # has not bootstrapped, or who is building somewhere the bootstrap scripts do not
 # cover, simply carries on with the environment they already have.
 load_vega_env() {
-  if vega_env_script_exists
-  then
+  if vega_env_script_exists; then
     # shellcheck source=script/vega-env.sh
     . "${VEGA_ENV_SCRIPT}"
   fi
