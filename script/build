@@ -93,7 +93,7 @@ mkdir -pv "${BUILD_DIR}"
 cmake --preset "$preset_name"
 
 MAX_THREADS_TO_BUILD_WITH=6
-SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/num_cpus")
+SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/num_cpus"
 if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
   num_threads_to_build_with=$("${SCRIPT_PATH}")
 else
