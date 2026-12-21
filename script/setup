@@ -11,8 +11,22 @@
 # set -e
 
 echo "--------------------------"
-echo "--- setup | 2020-08-19 ---"
+echo "--- setup | 2026-12-20 ---"
 echo "--------------------------"
 
-script/bootstrap $@
-script/clean
+SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/bootstrap"
+if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
+  # shellcheck source=script/bootstrap
+  "${SCRIPT_PATH}" $@
+else
+  echo "Error locating bootstrap"
+  exit 3
+fi
+SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/clean"
+if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
+  # shellcheck source=script/clean
+  "${SCRIPT_PATH}"
+else
+  echo "Error locating clean"
+  exit 3
+fi

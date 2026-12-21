@@ -38,27 +38,45 @@
 set -e
 
 echo "------------------------------"
-echo "--- bootstrap | 2026-12-18 ---"
+echo "--- bootstrap | 2026-12-20 ---"
 echo "------------------------------"
 
-# shellcheck source=script/vega-env-generate.sh
-. "$(dirname "${BASH_SOURCE[0]}")/vega-env-generate.sh"
+SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/vega-env-generate.sh"
+if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
+  # shellcheck source=script/vega-env-generate.sh
+  . "${SCRIPT_PATH}"
+else
+  echo "Error locating vega-env-generate.sh"
+  exit 3
+fi
 
 platform="$(uname | tr '[:upper:]' '[:lower:]')"
 
 case "$platform" in
-    "linux"|"linux-gnu")
-        echo "Bootstrapping on Linux..."
-        "$(dirname "${BASH_SOURCE[0]}")/bootstrap-on-linux.sh" "$1"
-        ;;
-    "darwin")
-        echo "Bootstrapping on macOS X or later..."
-        "$(dirname "${BASH_SOURCE[0]}")/bootstrap-mac.sh" "$1"
-        ;;
-    *)
-        echo "Sorry, unrecognized or unsupported operating system"
-        exit 2
-        ;;
+  "linux" | "linux-gnu")
+    echo "Bootstrapping on Linux..."
+    SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/bootstrap-on-linux.sh"
+    if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
+      "${SCRIPT_PATH}" "$1"
+    else
+      echo "Error locating bootstrap-on-linux.sh"
+      exit 3
+    fi
+    ;;
+  "darwin")
+    echo "Bootstrapping on macOS X or later..."
+    SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/bootstrap-mac.sh"
+    if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
+      "${SCRIPT_PATH}" "$1"
+    else
+      echo "Error locating bootstrap-mac.sh"
+      exit 3
+    fi
+    ;;
+  *)
+    echo "Sorry, unrecognized or unsupported operating system"
+    exit 2
+    ;;
 esac
 
 # The platform bootstrap script runs as its own process, so the environment
