@@ -61,7 +61,7 @@ echo "LINUX_VERSION_ID = ${LINUX_VERSION_ID}"
 function bootstrapOnDebian() {
   apt-get update
 
-  if [ "${UPDATE_ALL_SYSTEM_PACKAGES}" -eq 1 ]; then
+  if [ ${UPDATE_ALL_SYSTEM_PACKAGES} -eq 1 ]; then
     apt-get -qy upgrade
   fi
 
@@ -144,7 +144,7 @@ function bootstrapOnDebian() {
 function bootstrapOnUbuntu() {
   apt-get update
 
-  if [ "${UPDATE_ALL_SYSTEM_PACKAGES}" -eq 1 ]; then
+  if [ ${UPDATE_ALL_SYSTEM_PACKAGES} -eq 1 ]; then
     apt-get -qy upgrade
   fi
 
@@ -291,7 +291,7 @@ function bootstrapOnUbuntu() {
 function bootstrapOnLinuxMint() {
   apt-get update
 
-  if [ "${UPDATE_ALL_SYSTEM_PACKAGES}" -eq 1 ]; then
+  if [ ${UPDATE_ALL_SYSTEM_PACKAGES} -eq 1 ]; then
     apt-get -qy upgrade
   fi
 
@@ -402,7 +402,7 @@ function bootstrapOnFedora() {
       fi
     done
 
-    if [ "${UPDATE_ALL_SYSTEM_PACKAGES}" -eq 1 ]; then
+    if [ ${UPDATE_ALL_SYSTEM_PACKAGES} -eq 1 ]; then
       dnf -y upgrade --refresh
     fi
     dnf install -y \
@@ -647,7 +647,7 @@ function bootstrapOnFuntoo() {
 }
 
 function bootstrapOnArch() {
-  if [ "${UPDATE_ALL_SYSTEM_PACKAGES}" -eq 1 ]; then
+  if [ ${UPDATE_ALL_SYSTEM_PACKAGES} -eq 1 ]; then
     pacman -Syyu --refresh --noconfirm
   fi
 
@@ -694,7 +694,7 @@ function bootstrapOnArch() {
 function bootstrapOnManjaro() {
   pacman -Syu --needed --noconfirm archlinux-keyring manjaro-keyring
 
-  if [ "${UPDATE_ALL_SYSTEM_PACKAGES}" -eq 1 ]; then
+  if [ ${UPDATE_ALL_SYSTEM_PACKAGES} -eq 1 ]; then
     pacman -Syyu --refresh --noconfirm
   fi
 
@@ -744,7 +744,7 @@ function bootstrapOnManjaro() {
 function bootstrapOnEndeavourOS() {
   pacman -Syu --needed --noconfirm archlinux-keyring
 
-  if [ "${UPDATE_ALL_SYSTEM_PACKAGES}" -eq 1 ]; then
+  if [ ${UPDATE_ALL_SYSTEM_PACKAGES} -eq 1 ]; then
     pacman -Syyu --refresh --noconfirm
   fi
 
@@ -792,7 +792,7 @@ function bootstrapOnEndeavourOS() {
 function bootstrapOnCachyOS() {
   #    pacman -Syu --needed --noconfirm archlinux-keyring
 
-  if [ "${UPDATE_ALL_SYSTEM_PACKAGES}" -eq 1 ]; then
+  if [ ${UPDATE_ALL_SYSTEM_PACKAGES} -eq 1 ]; then
     pacman -Syyu --refresh --noconfirm
   fi
 

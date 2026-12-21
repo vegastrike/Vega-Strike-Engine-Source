@@ -64,7 +64,7 @@ done
 echo "Re-run bootstrap"
 SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/bootstrap"
 if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
-  $("${SCRIPT_PATH}") 0
+  "${SCRIPT_PATH}" 0
 else
   echo "Error locating bootstrap"
   exit 3
