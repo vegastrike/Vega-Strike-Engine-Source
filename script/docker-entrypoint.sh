@@ -30,7 +30,7 @@
 set -e
 
 echo "-----------------------------------------"
-echo "--- docker-entrypoint.sh | 2026-12-10 ---"
+echo "--- docker-entrypoint.sh | 2026-12-20 ---"
 echo "-----------------------------------------"
 
 #----------------------------------
@@ -93,7 +93,7 @@ fi
 SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/build"
 if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
   # shellcheck source=script/build
-  "${SCRIPT_PATH}" --preset_name="${preset_name}" --build_type="${build_type}"
+  "${SCRIPT_PATH}" --preset-name="${preset_name}" --build-type="${build_type}"
 else
   echo "Error locating build"
   exit 3
@@ -104,11 +104,18 @@ then
   SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/package"
   if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
     # shellcheck source=script/package
-    "${SCRIPT_PATH}" --preset_name="${preset_name}" --build_type="${build_type}"
+    "${SCRIPT_PATH}" --preset-name="${preset_name}" --build-type="${build_type}"
   else
     echo "Error locating package"
     exit 3
   fi
 else
-  PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 script/test --preset_name="${preset_name}" --build_type="${build_type}"
+  SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/script/test"
+  if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
+    # shellcheck source=script/test
+    PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 "${SCRIPT_PATH}" --preset-name="${preset_name}" --build-type="${build_type}"
+  else
+    echo "Error locating script/test"
+    exit 3
+  fi
 fi
