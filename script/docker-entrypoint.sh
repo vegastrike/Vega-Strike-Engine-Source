@@ -26,7 +26,6 @@
 # along with Vega Strike.  If not, see <https://www.gnu.org/licenses/>.
 #
 
-
 set -e
 
 echo "-----------------------------------------"
@@ -70,23 +69,19 @@ else
   exit 3
 fi
 
-if [ "$COMPILER" == "gcc" ]
-then
+if [ "$COMPILER" == "gcc" ]; then
   export CC=gcc
   export CXX=g++
-elif [ "$COMPILER" == "clang" ]
-then
+elif [ "$COMPILER" == "clang" ]; then
   export CC=clang
   export CXX=clang++
 fi
 
-if [ -z "$preset_name" ] && [ -n "$PRESET_NAME" ]
-then
+if [ -z "$preset_name" ] && [ -n "$PRESET_NAME" ]; then
   preset_name="${PRESET_NAME}"
 fi
 
-if [ -z "$build_type" ] && [ -n "$BUILD_TYPE" ]
-then
+if [ -z "$build_type" ] && [ -n "$BUILD_TYPE" ]; then
   build_type="${BUILD_TYPE}"
 fi
 
@@ -99,8 +94,7 @@ else
   exit 3
 fi
 
-if [ $IS_RELEASE -eq 1 ]
-then
+if [ $IS_RELEASE -eq 1 ]; then
   SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/package"
   if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
     # shellcheck source=script/package
