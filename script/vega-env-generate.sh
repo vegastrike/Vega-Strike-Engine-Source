@@ -106,6 +106,7 @@ vega_env_script_exists() {
 load_vega_env() {
   if vega_env_script_exists
   then
+    # shellcheck source=script/vega-env.sh
     . "${VEGA_ENV_SCRIPT}"
   fi
 }
