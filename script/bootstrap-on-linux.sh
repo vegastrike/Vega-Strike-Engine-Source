@@ -38,7 +38,7 @@
 set -e
 
 echo "------------------------------------------"
-echo "--- bootstrap-on-linux.sh | 2026-11-12 ---"
+echo "--- bootstrap-on-linux.sh | 2026-12-20 ---"
 echo "------------------------------------------"
 
 UPDATE_ALL_SYSTEM_PACKAGES="$1"
@@ -839,7 +839,7 @@ function bootstrapOnCachyOS() {
 }
 
 case "${LINUX_ID}" in
-  "debian")
+  "debian" | "dhi")
     bootstrapOnDebian
     ;;
   "ubuntu")
