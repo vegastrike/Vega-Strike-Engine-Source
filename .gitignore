@@ -40,3 +40,4 @@ CMakeUserPresets.json
 vcpkg_installed/
 share/
 test-results
+script/vega-env.sh
