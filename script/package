@@ -31,7 +31,6 @@
 # along with Vega Strike.  If not, see <https://www.gnu.org/licenses/>.
 #
 
-
 ##
 # ============ DESCRIPTION ===========
 # This file generates the packages
@@ -43,7 +42,7 @@
 #
 
 echo "----------------------------"
-echo "--- package | 2026-10-20 ---"
+echo "--- package | 2026-12-20 ---"
 echo "----------------------------"
 
 #----------------------------------
@@ -88,148 +87,135 @@ DEPS_FINALIZED="${BUILD_DIR}/dependency.list"
 
 # This just looks up the owning package for a given library
 # Duplicates here are okay.
-function lookUpDebianDependency()
-{
-	local DEP_LIBRARY="${1}"
-	local DEP_OUTPUT_FILE="${2}"
-	local DEP_PACKAGE
-	DEP_PACKAGE=$(dpkg-query -S "${DEP_LIBRARY}" | cut -f 1 -d ':' | grep -v 386 | sort | uniq)
-	if [ -z "${DEP_PACKAGE}" ]; then
-		DEP_PACKAGE=$(dpkg-query -S "/usr${DEP_LIBRARY}" | cut -f 1 -d ':')
-		echo "Debian Dependency: '/usr${DEP_LIBRARY}' -> ${DEP_PACKAGE}"
-	else
-		echo "Debian Dependency: '${DEP_LIBRARY}' -> ${DEP_PACKAGE}"
-	fi
-	echo "${DEP_PACKAGE}" >> "${DEP_OUTPUT_FILE}"
+function lookUpDebianDependency() {
+  local DEP_LIBRARY="${1}"
+  local DEP_OUTPUT_FILE="${2}"
+  local DEP_PACKAGE
+  DEP_PACKAGE=$(dpkg-query -S "${DEP_LIBRARY}" | cut -f 1 -d ':' | grep -v 386 | sort | uniq)
+  if [ -z "${DEP_PACKAGE}" ]; then
+    DEP_PACKAGE=$(dpkg-query -S "/usr${DEP_LIBRARY}" | cut -f 1 -d ':')
+    echo "Debian Dependency: '/usr${DEP_LIBRARY}' -> ${DEP_PACKAGE}"
+  else
+    echo "Debian Dependency: '${DEP_LIBRARY}' -> ${DEP_PACKAGE}"
+  fi
+  echo "${DEP_PACKAGE}" >>"${DEP_OUTPUT_FILE}"
 }
 
 # This just looks up the owning package for a given library
 # Duplicates here are okay.
-function lookUpRpmDependency()
-{
-	local DEP_LIBRARY="${1}"
-	local DEP_OUTPUT_FILE="${2}"
-	local DEP_PACKAGE
-	DEP_PACKAGE=$(rpm --query --file "${DEP_LIBRARY}" --queryformat "%{NAME}\n")
-	if [ -z "${DEP_PACKAGE}" ]; then
-		DEP_PACKAGE=$(rpm --query --file "/usr${DEP_LIBRARY}" --queryformat "%{NAME}\n")
-		echo "RPM Dependency: '/usr${DEP_LIBRARY}' -> ${DEP_PACKAGE}"
-	else
-		echo "RPM Dependency: '${DEP_LIBRARY}' -> ${DEP_PACKAGE}"
-	fi
-	echo "${DEP_PACKAGE}" >> "${DEP_OUTPUT_FILE}"
+function lookUpRpmDependency() {
+  local DEP_LIBRARY="${1}"
+  local DEP_OUTPUT_FILE="${2}"
+  local DEP_PACKAGE
+  DEP_PACKAGE=$(rpm --query --file "${DEP_LIBRARY}" --queryformat "%{NAME}\n")
+  if [ -z "${DEP_PACKAGE}" ]; then
+    DEP_PACKAGE=$(rpm --query --file "/usr${DEP_LIBRARY}" --queryformat "%{NAME}\n")
+    echo "RPM Dependency: '/usr${DEP_LIBRARY}' -> ${DEP_PACKAGE}"
+  else
+    echo "RPM Dependency: '${DEP_LIBRARY}' -> ${DEP_PACKAGE}"
+  fi
+  echo "${DEP_PACKAGE}" >>"${DEP_OUTPUT_FILE}"
 }
 
-function buildDependencyList()
-{
-	local dependency_lookup=${1}
-	local DEPS_INPUT_FILE=${BUILD_DIR}/dependency.mixmash
-	local DEPS_FILTERED_FILE=${BUILD_DIR}/dependency.filtered
+function buildDependencyList() {
+  local dependency_lookup=${1}
+  local DEPS_INPUT_FILE=${BUILD_DIR}/dependency.mixmash
+  local DEPS_FILTERED_FILE=${BUILD_DIR}/dependency.filtered
 
-	# Build a list of all the dependencies based on the
-	# binaries. This probably doesn't account for dependencies
-	# already filled by the libraries, but it's a good start
-	# for automated detection.
-	ldd "${VS_EXECUTABLE}" "${VS_MESH_EXECUTABLE}" > "${DEPS_INPUT_FILE}"
-	grep "=>" "${DEPS_INPUT_FILE}" | tr -s '\t ' ';' | cut -f 4 -d ';' | sort | uniq > "${DEPS_FILTERED_FILE}"
+  # Build a list of all the dependencies based on the
+  # binaries. This probably doesn't account for dependencies
+  # already filled by the libraries, but it's a good start
+  # for automated detection.
+  ldd "${VS_EXECUTABLE}" "${VS_MESH_EXECUTABLE}" >"${DEPS_INPUT_FILE}"
+  grep "=>" "${DEPS_INPUT_FILE}" | tr -s '\t ' ';' | cut -f 4 -d ';' | sort | uniq >"${DEPS_FILTERED_FILE}"
 
-	# clear the dependency file
-	echo > "${DEPS_LOOKUP_FILE}"
-	for DEPENDENCY_LIBRARY in $(cat "${DEPS_FILTERED_FILE}")
-	do
-		echo "Looking up dependency in package system: ${DEPENDENCY_LIBRARY}"
-		# Add each dependency
-		${dependency_lookup} "${DEPENDENCY_LIBRARY}" "${DEPS_LOOKUP_FILE}"
-	done
+  # clear the dependency file
+  echo >"${DEPS_LOOKUP_FILE}"
+  for DEPENDENCY_LIBRARY in $(cat "${DEPS_FILTERED_FILE}"); do
+    echo "Looking up dependency in package system: ${DEPENDENCY_LIBRARY}"
+    # Add each dependency
+    ${dependency_lookup} "${DEPENDENCY_LIBRARY}" "${DEPS_LOOKUP_FILE}"
+  done
 
-	# Final filtering in case of duplicate packages
-	sort < "${DEPS_LOOKUP_FILE}" | uniq > "${DEPS_FINALIZED}"
+  # Final filtering in case of duplicate packages
+  sort <"${DEPS_LOOKUP_FILE}" | uniq >"${DEPS_FINALIZED}"
 }
 
-function buildDependencies()
-{
-	if which apt; then
-		# Build the dependency list based on the executable
-		buildDependencyList lookUpDebianDependency
-	elif which rpm; then
-        # Build the dependency list based on the executable
-        buildDependencyList lookUpRpmDependency
-	fi
+function buildDependencies() {
+  if which apt; then
+    # Build the dependency list based on the executable
+    buildDependencyList lookUpDebianDependency
+  elif which rpm; then
+    # Build the dependency list based on the executable
+    buildDependencyList lookUpRpmDependency
+  fi
 }
 
-function copyDebFiles()
-{
-	# Verify that there are Debian files to copy
-	local DEB_FILES
-	DEB_FILES=$(ls ./*.deb)
-	if [[ ${#DEB_FILES} ]]; then
-		# Copy the Debian Package files
-		for DEB_FILE in ${DEB_FILES}
-		do
-			echo "Copying ${DEB_FILE} to ${PACKAGE_DIR}"
-			cp "${DEB_FILE}" "${PACKAGE_DIR}"
-		done
-	else
-		echo "No Debian Package files"
-	fi
+function copyDebFiles() {
+  # Verify that there are Debian files to copy
+  local DEB_FILES
+  DEB_FILES=$(ls ./*.deb)
+  if [[ ${#DEB_FILES} ]]; then
+    # Copy the Debian Package files
+    for DEB_FILE in ${DEB_FILES}; do
+      echo "Copying ${DEB_FILE} to ${PACKAGE_DIR}"
+      cp "${DEB_FILE}" "${PACKAGE_DIR}"
+    done
+  else
+    echo "No Debian Package files"
+  fi
 }
 
-function copyRpmFiles()
-{
-	local RPM_FILES
-	RPM_FILES=$(ls ./*.rpm ./*.srpm)
-	if [[ ${#RPM_FILES} ]]; then
-		# Copy the Red Hat RPM Package files
-		for RPM_FILE in ${RPM_FILES}
-		do
-			echo "Copying ${RPM_FILE} to ${PACKAGE_DIR}"
-			cp "${RPM_FILE}" "${PACKAGE_DIR}"
-		done
-	else
-		echo "No RPM Package files"
-	fi
+function copyRpmFiles() {
+  local RPM_FILES
+  RPM_FILES=$(ls ./*.rpm ./*.srpm)
+  if [[ ${#RPM_FILES} ]]; then
+    # Copy the Red Hat RPM Package files
+    for RPM_FILE in ${RPM_FILES}; do
+      echo "Copying ${RPM_FILE} to ${PACKAGE_DIR}"
+      cp "${RPM_FILE}" "${PACKAGE_DIR}"
+    done
+  else
+    echo "No RPM Package files"
+  fi
 }
 
-function copyTarballs()
-{
-	local TAR_FILES
-	TAR_FILES=$(ls ./*.tar.*)
-	if [[ ${#TAR_FILES} ]]; then
-		# Copy the Tarball Package files
-		for TAR_FILE in ${TAR_FILES}
-		do
-			echo "Copying ${TAR_FILE} to ${PACKAGE_DIR}"
-			cp "${TAR_FILE}" "${PACKAGE_DIR}"
-		done
-	else
-		echo "No Tarball Package files"
-	fi
+function copyTarballs() {
+  local TAR_FILES
+  TAR_FILES=$(ls ./*.tar.*)
+  if [[ ${#TAR_FILES} ]]; then
+    # Copy the Tarball Package files
+    for TAR_FILE in ${TAR_FILES}; do
+      echo "Copying ${TAR_FILE} to ${PACKAGE_DIR}"
+      cp "${TAR_FILE}" "${PACKAGE_DIR}"
+    done
+  else
+    echo "No Tarball Package files"
+  fi
 }
 
-function copyFiles()
-{
-	# Ensure the package output directory exists
-	mkdir -p "${PACKAGE_DIR}"
+function copyFiles() {
+  # Ensure the package output directory exists
+  mkdir -p "${PACKAGE_DIR}"
 
-	copyDebFiles
-	copyRpmFiles
-	copyTarballs
+  copyDebFiles
+  copyRpmFiles
+  copyTarballs
 }
 
-function buildPackages()
-{
-	# before running the package step, regen the CMake data so that it picks up the dependencies just generated
-	cmake --preset "$preset_name"
+function buildPackages() {
+  # before running the package step, regen the CMake data so that it picks up the dependencies just generated
+  cmake --preset "$preset_name"
 
-	# Run the actual package step
-	cpack -V --preset "package-$preset_name"
+  # Run the actual package step
+  cpack -V --preset "package-$preset_name"
 }
 
 if [ ! -f "${VS_EXECUTABLE}" ]; then
-	echo "***************************************"
-	echo "*** Please build Vega Strike first. ***"
-	echo "***************************************"
-	exit 1
+  echo "***************************************"
+  echo "*** Please build Vega Strike first. ***"
+  echo "***************************************"
+  exit 1
 fi
 
 buildDependencies
