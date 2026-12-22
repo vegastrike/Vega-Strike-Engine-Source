@@ -33,7 +33,7 @@
 
 // Demonstrate some basic assertions.
 TEST(Layer, Sanity) {
-    DamageableLayer layer = DamageableLayer(0, FacetConfiguration::four, 10, Damage(1.0,1.0), true);
+    DamageableLayer layer = DamageableLayer(DamageLayer::hull, FacetConfiguration::four, 10, Damage(1.0,1.0), true);
 
     EXPECT_EQ(layer.GetFacetIndex(CoreVector(0, 0, 0)), 0);
 
@@ -68,8 +68,8 @@ public:
 // A hit lowers a facet's current value, not its maximum, so shields can
 // recharge to full and armor can be repaired to full afterwards
 TEST(Layer, DamageKeepsMaximum) {
-    InspectableLayer layer(2, FacetConfiguration::four, 200, Damage(1.0, 1.0), false);
-    InflictedDamage inflicted_damage(3);
+    InspectableLayer layer(DamageLayer::shield, FacetConfiguration::four, 200, Damage(1.0, 1.0), false);
+    InflictedDamage inflicted_damage;
     double damage = 50;
 
     layer.DealDamageComponent(0, 0, damage, 1.0, inflicted_damage);
@@ -78,4 +78,15 @@ TEST(Layer, DamageKeepsMaximum) {
     EXPECT_EQ(layer.Facet(0).Value(), 150);
     EXPECT_EQ(layer.Facet(0).AdjustedValue(), 200);
     EXPECT_EQ(layer.Facet(0).MaxValue(), 200);
+}
+
+TEST(Layer, Destroy) {
+    DamageableLayer layer = DamageableLayer(DamageLayer::armor, FacetConfiguration::four, 10, Damage(1.0,1.0), false);
+
+    layer.Destroy();
+
+    for (int i = 0; i < 4; i++) {
+        EXPECT_EQ(layer.Percent(i), 0);
+    }
+    EXPECT_EQ(layer.TotalLayerValue(), 0);
 }
