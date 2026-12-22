@@ -1083,12 +1083,14 @@ void winsys_process_events() {
  *  \author  jfpatry
  *  \date    Created:  2000-10-20
  */
+static std::once_flag winsys_atexit_flag;
+
+static void DoAtexit(winsys_atexit_func_t func) {
+    std::atexit(func);
+}
+
 void winsys_atexit(winsys_atexit_func_t func) {
-    static bool called = false;
-    if (called != false) {
-        VS_LOG_AND_FLUSH(error, "winsys_atexit called twice");
-    }
-    called = true;
+    std::call_once(winsys_atexit_flag, DoAtexit, func);
 }
 
 /*---------------------------------------------------------------------------*/
