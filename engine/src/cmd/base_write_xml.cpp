@@ -225,8 +225,8 @@ void BaseInterface::Room::EndXML( FILE *fp ) const {
 void BaseInterface::EndXML( FILE *fp ) const {
     begintag( fp, "Base", 0 );
     endtag( fp, false );
-    for (int i = 0; i < rooms.size(); i++)
-        rooms[i]->EndXML( fp );
+    for (int i = 0; i < rooms_.size(); i++)
+        rooms_[i]->EndXML( fp );
     begintag( fp, "/Base", 0 );
     endtag( fp, false );
 }

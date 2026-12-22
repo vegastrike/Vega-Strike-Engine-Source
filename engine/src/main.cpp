@@ -290,6 +290,12 @@ bool is_vista = false;
 // ReSharper disable once CppInconsistentNaming
 Unit *TheTopLevelUnit;
 
+constexpr char kVersionMessage[] =
+        // (BenjamenMeyer) this will be `major.minor.patch+githash` once all is said and done
+        "Vega Strike Engine Version " VEGASTRIKE_VERSION_STR "\n"
+        "\n";
+const static std::string kVersionMessageNoNewlines{"Vega Strike Engine Version " VEGASTRIKE_VERSION_STR};
+
 int main(int argc, char *argv[]) {
     // Change to program directory if not already
     // std::string program_as_called();
@@ -390,6 +396,8 @@ int main(int argc, char *argv[]) {
 
     VegaStrikeLogging::VegaStrikeLogger::instance().InitLoggingPart2(g_game.vsdebug, home_subdir_path);
 
+    VS_LOG(important_info, kVersionMessageNoNewlines);
+
     // can use the vegastrike config variable to read in the default mission
     if (configuration().network.force_client_connect) {
         ignore_network = false;
@@ -397,7 +405,7 @@ int main(int argc, char *argv[]) {
 
     // Override config with command line argument
     if (!mission_name.empty()) {
-        (configuration()).game_start.default_mission = mission_name;
+        configuration().game_start.default_mission = mission_name;
         VS_LOG(info, (boost::format("MISSION_NAME is empty using : %1%") % mission_name));
     }
 
@@ -798,11 +806,6 @@ void BootstrapMainLoop() {
     }
     ///Draw Texture
 }
-
-constexpr char kVersionMessage[] =
-        // (BenjamenMeyer) this will be `major.minor.patch+githash` once all is said and done
-        "Vega Strike Engine Version " VEGASTRIKE_VERSION_STR "\n"
-        "\n";
 
 std::pair<std::string, std::string> ParseCommandLine(int argc, char **lpCmdLine) {
     std::string return_string;
