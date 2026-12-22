@@ -224,9 +224,9 @@ void Mission::BriefingEnd() {
 void Mission::DirectorBenchmark() {
     total_nr_frames++;
     if (benchmark > 0.0 && benchmark < gametime) {
-        VS_LOG_AND_FLUSH(trace,
-                (boost::format("Game was running for %1% secs,   av. framerate %2%") % gametime
-                        % (((double) total_nr_frames) / gametime)));
-        winsys_exit(0);
+        VS_LOG_AND_FLUSH(trace, (boost::format("Game was running for %1% secs,   av. framerate %2%") % gametime %
+                                 (static_cast<double>(total_nr_frames) / gametime)));
+        cleanexit = true;
+        VSExit(0);
     }
 }
