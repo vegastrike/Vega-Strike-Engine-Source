@@ -47,7 +47,7 @@ static const Damage normal_damage = Damage(1.0,0.0);
 Shield::Shield(EnergyContainer *source, FtlDrive *ftl_drive, Cloak *cloak, FacetConfiguration configuration) :
     Component(),
     EnergyConsumer(source, true, 0),
-    DamageableLayer(2, configuration, 0.0, normal_damage, false),
+    DamageableLayer(DamageLayer::shield, configuration, 0.0, normal_damage, false),
     ftl_drive(ftl_drive), cloak(cloak),
     regeneration(Resource<double>(0.0,0.0,0.0)),
     max_power(Resource<double>(1.0,0.0,1.0)) {
@@ -94,7 +94,6 @@ void Shield::Load(std::string unit_key) {
             facets = std::vector<Resource<double>>(number_of_facets,
                 facet_strength);
 
-            CalculatePercentOperational();
             installed = true;
             return;
         } catch (std::invalid_argument const& ex) {
@@ -135,7 +134,6 @@ void Shield::Load(std::string unit_key) {
         }
 
         facets = shield_values;
-        CalculatePercentOperational();
         installed = true;
         return;
     }
@@ -163,7 +161,6 @@ void Shield::Load(std::string unit_key) {
         if (shield_count == 4 || shield_count == 2) {
             number_of_facets = shield_count;
             facets = shield_values;
-            CalculatePercentOperational();
             installed = true;
             return;
         }
@@ -248,51 +245,34 @@ bool Shield::Upgrade(const std::string upgrade_key) {
 }
 
 double Shield::PercentOperational() const {
-    return operational.Value();
-}
-
-void Shield::CalculatePercentOperational() {
-    double percent = regeneration.Percent();
-
-    for (Resource<double> &facet : facets) {
-        if(facet.MaxValue() == 0.0) {
-            continue;
+    // The generator's condition and its facets' capacity, averaged. The charge sitting in a facet
+    // is not damage -- the shield rebuilds that by charging -- but a facet that has lost capacity
+    // is, and that is what makes one facet run out before its neighbours.
+    double percent = GeneratorPercent();
+    int counted = 1;
+    for (const Resource<double> &facet : facets) {
+        if (facet.MaxValue() > 0) {
+            percent += facet.AdjustedValue() / facet.MaxValue();
+            ++counted;
         }
-
-        percent += facet.AdjustedValue() / facet.MaxValue();
     }
-
-    // A simple average of regeneration and facets
-    // 4 facet shields assign less importance to regeneration
-    operational = percent / (number_of_facets + 1);
+    return percent / counted;
 }
 
 void Shield::Damage() {
     regeneration.RandomDamage();
-    double percent = regeneration.Percent();
 
     for (Resource<double> &facet : facets) {
         facet.RandomDamage();
-        percent += facet.Percent();
     }
-
-    // A simple average of regeneration and facets
-    // 4 facet shields assign less importance to regeneration
-    operational = percent / (number_of_facets + 1);
 }
 
 void Shield::DamageByPercent(double percent) {
     regeneration.DamageByPercent(percent);
-    double sum_of_percents = regeneration.Percent();
 
     for (Resource<double> &facet : facets) {
         facet.DamageByPercent(percent);
-        sum_of_percents += facet.Percent();
     }
-
-    // A simple average of regeneration and facets
-    // 4 facet shields assign less importance to regeneration
-    operational = sum_of_percents / (number_of_facets + 1);
 }
 
 void Shield::Repair() {
@@ -303,12 +283,26 @@ void Shield::Repair() {
     for (Resource<double> &facet : facets) {
         facet.SetToMax();
     }
+}
 
-    operational = 1.0;
+void Shield::Replace() {
+    regeneration.ReplaceFully();
+
+    for (Resource<double> &facet : facets) {
+        facet.ReplaceFully();
+    }
 }
 
 bool Shield::Damaged() const {
-    return operational.Value() < 1;
+    return PercentOperational() < 1;
+}
+
+double Shield::MaxRegeneration() const {
+    return regeneration.MaxValue();
+}
+
+double Shield::GeneratorPercent() const {
+    return regeneration.Percent();
 }
 
 
