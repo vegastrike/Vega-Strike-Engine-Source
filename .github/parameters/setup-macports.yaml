@@ -1,6 +1,6 @@
 variants:
   deselect: x11
-# When this list changes, change script/bootstrap-on-macOS-using-MacPorts.sh as well
+# When this list changes, change script/bootstrap-on-macOS-using-MacPorts.sh and README.md as well
 ports:
   - name: python314
   - name: boost191

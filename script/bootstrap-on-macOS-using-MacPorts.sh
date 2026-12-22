@@ -36,7 +36,7 @@ set -e
 # shellcheck source=script/vega-env-generate.sh
 . "$(dirname "${BASH_SOURCE[0]}")/vega-env-generate.sh"
 
-# When this list changes, change .github/parameters/setup-macports.yaml as well
+# When this list changes, change .github/parameters/setup-macports.yaml and README.md as well
 port install python314 boost191+cmake_scripts+no_single+no_static+python314 libepoxy +quartz libsdl2 libsdl2_image libGLU freeglut openal-soft cmake expat libjpeg-turbo libpng libvorbis ninja libarchive
 
 MacPorts_PREFIX_PATH="$(port -q prefix)"
