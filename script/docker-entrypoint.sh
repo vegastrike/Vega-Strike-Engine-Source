@@ -30,7 +30,7 @@
 set -e
 
 echo "-----------------------------------------"
-echo "--- docker-entrypoint.sh | 2026-12-20 ---"
+echo "--- docker-entrypoint.sh | 2026-12-21 ---"
 echo "-----------------------------------------"
 
 #----------------------------------
@@ -105,7 +105,7 @@ if [ $IS_RELEASE -eq 1 ]; then
     exit 3
   fi
 else
-  SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/script/test"
+  SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/test"
   if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
     # shellcheck source=script/test
     PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 "${SCRIPT_PATH}" --preset-name="${preset_name}" --build-type="${build_type}"
