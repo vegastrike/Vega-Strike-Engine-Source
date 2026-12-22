@@ -27,11 +27,10 @@
 # along with Vega Strike.  If not, see <https://www.gnu.org/licenses/>.
 #
 
-
 set -e
 
 echo "-----------------------------------------"
-echo "--- docker-entrypoint.sh | 2026-10-01 ---"
+echo "--- docker-entrypoint.sh | 2026-12-21 ---"
 echo "-----------------------------------------"
 
 #----------------------------------
@@ -63,37 +62,55 @@ while [ $# -gt 0 ]; do
 done
 
 echo "Re-run bootstrap"
-script/bootstrap 0
+SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/bootstrap"
+if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
+  "${SCRIPT_PATH}" 0
+else
+  echo "Error locating bootstrap"
+  exit 3
+fi
 
-if [ "$COMPILER" == "gcc" ]
-then
+if [ "$COMPILER" == "gcc" ]; then
   export CC=gcc
   export CXX=g++
-elif [ "$COMPILER" == "clang" ]
-then
+elif [ "$COMPILER" == "clang" ]; then
   export CC=clang
   export CXX=clang++
 fi
 
-if [ -z "$preset_name" ] && [ -n "$PRESET_NAME" ]
-then
+if [ -z "$preset_name" ] && [ -n "$PRESET_NAME" ]; then
   preset_name="${PRESET_NAME}"
 fi
 
-if [ -z "$build_type" ] && [ -n "$BUILD_TYPE" ]
-then
+if [ -z "$build_type" ] && [ -n "$BUILD_TYPE" ]; then
   build_type="${BUILD_TYPE}"
 fi
 
-script/build --preset_name="${preset_name}" --build_type="${build_type}"
-
-if [ $IS_RELEASE -eq 1 ]
-then
-  script/package --preset_name="${preset_name}" --build_type="${build_type}"
+SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/build"
+if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
+  # shellcheck source=script/build
+  "${SCRIPT_PATH}" --preset-name="${preset_name}" --build-type="${build_type}"
 else
-  find /usr/local/src/Vega-Strike-Engine-Source/ -name 'test_assets' -type d
-  find /usr/local/src/Vega-Strike-Engine-Source/ -name 'python_tests.py' -type f
-  find /usr/local/src/Vega-Strike-Engine-Source/ -name 'units.json' -type f
-  find /usr/local/src/Vega-Strike-Engine-Source/ -name 'vegastrike.config' -type f
-  PYTHONUNBUFFERED=1 script/test --preset_name="${preset_name}" --build_type="${build_type}"
+  echo "Error locating build"
+  exit 3
+fi
+
+if [ $IS_RELEASE -eq 1 ]; then
+  SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/package"
+  if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
+    # shellcheck source=script/package
+    "${SCRIPT_PATH}" --preset-name="${preset_name}" --build-type="${build_type}"
+  else
+    echo "Error locating package"
+    exit 3
+  fi
+else
+  SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/test"
+  if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
+    # shellcheck source=script/test
+    PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 "${SCRIPT_PATH}" --preset-name="${preset_name}" --build-type="${build_type}"
+  else
+    echo "Error locating script/test"
+    exit 3
+  fi
 fi

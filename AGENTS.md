@@ -62,6 +62,13 @@ implying that you did.
 `script/install`, `script/package`, `script/clean` and `script/setup` cover the remaining tasks, and
 `script/cibuild` is the CI entry point. PowerShell equivalents live alongside as `*.ps1`.
 
+On macOS, `script/bootstrap-mac.sh` and `script/bootstrap-on-macOS-using-MacPorts.sh` install the
+dependencies and generate `script/vega-env.sh`, which holds the environment variables the build
+needs. `script/build`, `script/test` and `script/cibuild` source it when it exists; nothing else in
+the repository sources a bootstrap script, because that would run the whole dependency installation
+in the caller's shell. `script/vega-env-generate.sh` holds the helpers the two bootstrap scripts use
+to write that file. `script/vega-env.sh` is generated, so it is git-ignored.
+
 ## Critical Rules
 
 1. **C++14, and stay portable.** `CMAKE_CXX_STANDARD 14` is required; MSVC builds with `/std:c++14`,
