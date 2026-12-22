@@ -262,6 +262,10 @@ public:
 
     BoostPythonDictionary GetMountInfo(int index) const;
 
+    BoostPythonDictionary GetDamagedComponents();
+    boost::python::tuple ComponentRepairQuote(std::string name, UnitWrapper base);
+    std::string ServiceComponent(std::string name);
+
     float GetVelocityDifficultyMult() {
         {
         CHECKME 0;
