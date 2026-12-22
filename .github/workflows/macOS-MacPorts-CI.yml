@@ -69,7 +69,7 @@ jobs:
           GTEST_OUTPUT: xml
           GTEST_COLOR: 1
         working-directory: "${{ github.workspace }}"
-      - run: script/test --preset_name="${{ matrix.preset-name }}" --build-type="${{ matrix.build-type }}"
+      - run: script/test --preset-name="${{ matrix.preset-name }}" --build-type="${{ matrix.build-type }}"
         env:
           MacPorts_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
           PYTHONUNBUFFERED: 1
@@ -84,3 +84,10 @@ jobs:
           GTEST_OUTPUT: xml
           GTEST_COLOR: 1
         working-directory: "${{ github.workspace }}"
+
+      - name: Upload test results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: test_results_xml
+          path: ${{github.workspace}}/build/test-results/**/*.xml

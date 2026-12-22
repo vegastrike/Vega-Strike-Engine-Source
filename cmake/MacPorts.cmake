@@ -33,6 +33,7 @@ ELSE ()
             ERROR_VARIABLE MacPortsPrefixErr
             OUTPUT_STRIP_TRAILING_WHITESPACE
             COMMAND_ERROR_IS_FATAL ANY)
+    SET(ENV{MacPorts_PREFIX_PATH} "${MacPortsPrefixOut}")
     SET(CMAKE_PREFIX_PATH "${MacPortsPrefixOut}:${CMAKE_PREFIX_PATH}")
 ENDIF ()
 
