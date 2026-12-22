@@ -391,7 +391,6 @@ static bool get_screen_measurements() {
 
     std::string screen_name = "";
     SDL_DisplayID instance_ID;
-    SDL_DisplayMode mode_for_ID;
     int configured_width = configuration().graphics.resolution_x;
     int configured_height = configuration().graphics.resolution_y;
     int screen_number = configuration().graphics.screen;
@@ -485,10 +484,7 @@ static bool setup_sdl_video_mode() {
     SDL_Rect display_bounds;
     std::string screen_name = "";
     SDL_DisplayID instance_ID;
-    SDL_DisplayMode* mode_for_ID = static_cast<SDL_DisplayMode*>(std::calloc(sizeof(SDL_DisplayMode), 1));
-    if (mode_for_ID == nullptr) {
-        VS_LOG_FLUSH_EXIT(fatal, (boost::format("%1%:%2%: Memory allocation error") % __FILE__ % __LINE__), 1);
-    }
+    SDL_DisplayMode mode_for_ID{};
 
     bpp = gl_options.color_depth;
 
@@ -546,8 +542,7 @@ static bool setup_sdl_video_mode() {
                 SDL_GetDisplayBounds(instance_ID, &display_bounds);
                 if ((mode->w == width) && (mode->h == height)) {
                     found = true;
-                    std::memcpy(mode_for_ID, mode, sizeof(SDL_DisplayMode)); // pmx-20251026 I'm not sure of the life length of the data pointed
-                    // by 'mode', for the time being, I prefer to copy. May recheck later.
+                    mode_for_ID = *mode;
                     break;
                 }
             }
@@ -561,7 +556,7 @@ static bool setup_sdl_video_mode() {
             VS_LOG_AND_FLUSH(serious_warning, (boost::format("Requested fullscreen resolution %1%x%2% not available; falling back to the native/desktop mode") % width % height));
             const SDL_DisplayMode *desktop_mode = SDL_GetDesktopDisplayMode(instance_ID);
             if (desktop_mode != nullptr) {
-                std::memcpy(mode_for_ID, desktop_mode, sizeof(SDL_DisplayMode));
+                mode_for_ID = *desktop_mode;
                 SDL_GetDisplayBounds(instance_ID, &display_bounds);
             } else {
                 VS_LOG_FLUSH_EXIT(fatal, "Could not get desktop display mode", 1);
@@ -572,7 +567,7 @@ static bool setup_sdl_video_mode() {
         video_flags |= SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN;
         const SDL_DisplayMode* desktop_mode = SDL_GetDesktopDisplayMode(instance_ID);
         if (desktop_mode != nullptr) {
-            std::memcpy(mode_for_ID, desktop_mode, sizeof(SDL_DisplayMode));
+            mode_for_ID = *desktop_mode;
             SDL_GetDisplayBounds(instance_ID, &display_bounds);
         } else {
             VS_LOG_FLUSH_EXIT(fatal, "Could not get desktop display mode", 1);
@@ -628,7 +623,7 @@ static bool setup_sdl_video_mode() {
 
     if (full_screen) {
         SDL_SetWindowPosition(window, display_bounds.x, display_bounds.y);
-        SDL_SetWindowFullscreenMode(window, mode_for_ID);
+        SDL_SetWindowFullscreenMode(window, &mode_for_ID);
     } else {
         SDL_SetWindowPosition(window, refx, refy);
     }
