@@ -1077,16 +1077,16 @@ void winsys_process_events() {
 }
 
 /*---------------------------------------------------------------------------*/
+static std::once_flag winsys_atexit_flag;
+
 /*!
  *  Sets the function to be called when program ends.  Note that this
  *  function should only be called once.
  *  \author  jfpatry
  *  \date    Created:  2000-10-20
  */
-static std::once_flag winsys_atexit_flag;
-
-static void DoAtexit(winsys_atexit_func_t func) {
-    std::atexit(func);
+static void DoAtexit(const winsys_atexit_func_t func) {
+    atexit_func = func;
 }
 
 void winsys_atexit(winsys_atexit_func_t func) {
@@ -1100,9 +1100,9 @@ void winsys_atexit(winsys_atexit_func_t func) {
  *  \date    Created:  2000-10-20
  *  \date    Modified: 2000-10-20
  */
-void winsys_exit(int code) {
+void winsys_exit(const int code) {
     winsys_shutdown();
-    if (atexit_func) {
+    if (atexit_func != nullptr) {
         (*atexit_func)();
     }
     exit(code);
