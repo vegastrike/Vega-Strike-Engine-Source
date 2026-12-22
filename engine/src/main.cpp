@@ -857,12 +857,18 @@ std::pair<std::string, std::string> ParseCommandLine(int argc, char **lpCmdLine)
 
     if (cmd_args.count("help")) {
         std::cout << vs_switches << std::endl;
-        exit(0);
+        // cleanexit must be set before VSExit(0): DoGameCleanup(true) spins
+        // on non-Win32 platforms until it is true, and a bare exit() would
+        // skip cleanup() entirely (issue #1944 N5).
+        cleanexit = true;
+        VSExit(0);
     }
 
     if (cmd_args.count("version")) {
         std::cout << kVersionMessage << std::endl;
-        exit(0);
+        // cleanexit must be set before VSExit(0) — see the --help path above.
+        cleanexit = true;
+        VSExit(0);
     }
 
     if (cmd_args.count("target")) {
@@ -911,7 +917,7 @@ std::pair<std::string, std::string> ParseCommandLine(int argc, char **lpCmdLine)
         } catch (std::ios_base::failure &inputFailure) {
             std::cout << "Error reading coordinates for player location: " << inputFailure.what()
                     << std::endl;
-            exit(EXIT_FAILURE);
+            VSExit(EXIT_FAILURE);
         }
         SetPlayerLoc(PlayerLocation, true);
     }

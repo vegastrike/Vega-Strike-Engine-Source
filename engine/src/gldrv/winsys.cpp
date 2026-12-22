@@ -738,7 +738,12 @@ void winsys_init(int *argc, char **argv, char const *window_title, char const *i
      */
     if (!SDL_Init(sdl_flags)) {
         VS_LOG_AND_FLUSH(fatal, (boost::format("Couldn't initialize SDL: %1%") % SDL_GetError()));
-        exit(1);              // stephengtuggy 2020-07-27 - I would use VSExit here, but that calls winsys_exit, which I'm not sure will work if winsys_init hasn't finished yet.
+        // Route through VSExit so cleanup() runs instead of a bare exit()
+        // (issue #1944 N5). This is safe even though winsys_init has not
+        // finished: winsys_shutdown() -> winsys_cleanup() -> DoCleanup is
+        // call_once-guarded and nullptr-checks every cursor, context and
+        // window, so it copes with a partially-initialized winsys.
+        VSExit(1);
     }
 
     // Init Mouse
