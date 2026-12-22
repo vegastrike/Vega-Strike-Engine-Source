@@ -36,10 +36,20 @@
 #include "vs_logging.h"
 #include "resource/manifest.h"
 #include "src/vega_cast_utils.h"
+#include <boost/algorithm/string/predicate.hpp>
 #include <boost/format.hpp>
 #include <iostream>
 
 Resource<double> ComponentsManager::credits = Resource<double>(0.0, 0.0);
+
+static const std::string empty_string;
+
+// Returns a static empty string by default. A bare ComponentsManager will never
+// match the ".milspec" suffix check in UpgradeAlreadyInstalled. Unit overrides
+// this method to return the actual unit key, enabling Milspec ship detection.
+const std::string& ComponentsManager::GetUnitKey() const {
+    return empty_string;
+}
 
 void ComponentsManager::Load(std::string unit_key) {
     mass = base_mass = UnitCSVFactory::GetVariable(unit_key, "Mass", 0.0);
@@ -200,7 +210,7 @@ bool ComponentsManager::ShipDamaged() const {
                                &afterburner, &cloak, &drive, &ftl_drive,
                                &jump_drive, &computer, &radar, &shield,
                                &ecm, &repair_bot, &ship_functions};
-    
+
     for(const Component* component : components) {
         if(component->Damaged()) {
             return true;
@@ -222,7 +232,7 @@ bool ComponentsManager::AllowedUpgrade(const Cargo& upgrade) const {
         Manifest category_upgrades = upgrade_space.GetCategoryManifest(prohibited_upgrade.first);
 
         if(category_upgrades.Size() > prohibited_upgrade.second) {
-            VS_LOG_FLUSH_EXIT(fatal,(boost::format("ComponentsManager::AllowedUpgrade: %1% is greater than %2%\n") % category_upgrades.Size() 
+            VS_LOG_FLUSH_EXIT(fatal,(boost::format("ComponentsManager::AllowedUpgrade: %1% is greater than %2%\n") % category_upgrades.Size()
                       % prohibited_upgrade.second), EXIT_FAILURE);
         } else if(category_upgrades.Size() == prohibited_upgrade.second) {
             return false;
@@ -232,16 +242,74 @@ bool ComponentsManager::AllowedUpgrade(const Cargo& upgrade) const {
     return true;
 }
 
+// UpgradeAlreadyInstalled answers "is this component fitted on the ship?"
+// It uses a threshold-based approach for armor/shield to distinguish between
+// ship-default components with meaningful values and negligible built-in ones.
+// A component is considered installed if:
+// 1. It was purchased (upgrade_key is non-empty), OR
+// 2. It is a ship-default armor/shield with TotalMaxLayerValue > 10.0.
+// Ship-default components are loaded via Component::Load() which sets
+// upgrade_key to "", but they have real facet values from the ship definition.
+// Ship-default armor/shield typically has minimal values (like 1.0 or 2.0 per facet),
+// while purchased upgrades have values of 100.0 or higher. A total below 10.0
+// is treated as negligible (downgraded or empty component).
 bool ComponentsManager::UpgradeAlreadyInstalled(const Cargo& upgrade) const {
     const ComponentType component_type = GetComponentTypeFromName(upgrade.GetName());
     const Component *component = GetComponentByType(component_type);
     if(component) {
-        return component->Installed();
+        // If the component is not installed, it is not already installed.
+        if(!component->Installed()) {
+            return false;
+        }
+
+        // For Milspec ships (unit key ends with ".milspec"), the Milspec package
+        // is pre-installed, not purchased as an upgrade, so upgrade_key won't be set.
+        // For these ships, we only check the installed flag.
+        const bool is_milspec_ship = boost::algorithm::ends_with(GetUnitKey(), ".milspec");
+        if(is_milspec_ship) {
+            return true;
+        }
+
+        // Purchased components always have a non-empty upgrade_key.
+        if(!component->GetUpgradeKey().empty()) {
+            return true;
+        }
+
+        // Check for ship-default armor or shield with meaningful data.
+        // The threshold of 10.0 distinguishes between negligible built-in values and
+        // components that are meaningfully fitted.
+        static const double meaningful_threshold = 10.0;
+        if(component_type == ComponentType::Armor) {
+            const Armor *armor_comp = vega_dynamic_const_cast_ptr<const Armor>(component);
+            if(armor_comp && armor_comp->TotalMaxLayerValue() > meaningful_threshold) {
+                return true;
+            }
+        } else if(component_type == ComponentType::Shield) {
+            const Shield *shield_comp = vega_dynamic_const_cast_ptr<const Shield>(component);
+            if(shield_comp && shield_comp->TotalMaxLayerValue() > meaningful_threshold) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // Note that this method returns true for error, so we err on the side of caution
     // and not install an upgrade.
     return true;
+}
+
+// UpgradeAlreadyBought answers "was this component purchased at a base?"
+// It uses the upgrade_key approach: a component was bought if it is installed
+// and has a non-empty upgrade_key (set by Component::Upgrade()).
+// Ship-default components have upgrade_key = "", so they return false.
+bool ComponentsManager::UpgradeAlreadyBought(const Cargo& upgrade) const {
+    const ComponentType component_type = GetComponentTypeFromName(upgrade.GetName());
+    const Component *component = GetComponentByType(component_type);
+    if(component) {
+        return component->Installed() && !component->GetUpgradeKey().empty();
+    }
+    return false;
 }
 
 std::vector<HudText> ComponentsManager::Components() {
@@ -439,12 +507,12 @@ std::string ComponentsManager::GetTitle(bool show_cargo, bool show_star_date, st
                                 : upgrade_space.MaxCapacity();
     const double available_volume = show_cargo ? cargo_hold.AvailableCapacity()
                                 : upgrade_space.AvailableCapacity();
-    
+
     // Cargo mass renders your ship harder to manoeuver. Display it. A unit whose data carries no
     // mass has no base to compare against.
     double mass_percent = base_mass > 0 ? mass / base_mass * 100 : 0;
     const std::string mass_string = (boost::format("base %1%/ current %2% (%3$.0f%%)") % base_mass % mass % mass_percent).str();
-    
+
     if (show_star_date) {
         return (boost::format("Stardate: %1$s      Credits: %2$.2f      "
                               "Space left: %3$.6g of %4$.6g cubic meters   Mass: %5%")
@@ -491,7 +559,7 @@ bool ComponentsManager::_Buy(CargoHold *hold, ComponentsManager *seller, Cargo *
 
     // Check the maximum you can afford
     const double price = seller->PriceCargo(item->GetName());
-    VS_LOG(trace, (boost::format("Buy price: %1% seller price: %2% percent: %3%%%") 
+    VS_LOG(trace, (boost::format("Buy price: %1% seller price: %2% percent: %3%%%")
         % item->GetPrice() % price % (price/item->GetPrice())).str());
 
     int max_affordable_quantity = static_cast<int>(std::floor(credits / price));
@@ -503,7 +571,7 @@ bool ComponentsManager::_Buy(CargoHold *hold, ComponentsManager *seller, Cargo *
         int max_stackable_quantity = static_cast<int>(std::floor(hold->AvailableCapacity() / item->GetVolume()));
         quantity = std::min(max_stackable_quantity, quantity);
     }
-    
+
     // Sanity check of the quantity - isn't 0 or negative
     if(quantity <= 0) {
         return false;
@@ -567,7 +635,7 @@ bool ComponentsManager::_Sell(CargoHold *hold, ComponentsManager *buyer, Cargo *
     quantity = std::min(quantity, cargo.GetQuantity());
 
     const double price = buyer->PriceCargo(item->GetName());
-    VS_LOG(trace, (boost::format("Sell price: %1% buyer price: %2% percent: %3%%%") 
+    VS_LOG(trace, (boost::format("Sell price: %1% buyer price: %2% percent: %3%%%")
         % item->GetPrice() % price % (price/item->GetPrice())).str());
 
 
@@ -602,7 +670,7 @@ const Component* ComponentsManager::GetComponentByType(const ComponentType type)
         case ComponentType::Fuel: return &fuel;
         case ComponentType::Capacitor: return &energy;
         case ComponentType::FtlCapacitor: return &ftl_energy;
-        
+
         case ComponentType::Cloak: return &cloak;
         case ComponentType::Radar: return &radar;
         case ComponentType::ECM: return &ecm;
