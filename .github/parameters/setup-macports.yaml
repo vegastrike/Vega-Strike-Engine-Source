@@ -1,0 +1,22 @@
+variants:
+  deselect: x11
+# When this list changes, change script/bootstrap-on-macOS-using-MacPorts.sh and README.md as well
+ports:
+  - name: python314
+  - name: boost191
+    deselect: [ single, static ]
+    select: [ cmake_scripts, python314]
+  - name: libepoxy
+    select: [ quartz ]
+  - name: libsdl2
+  - name: libsdl2_image
+  - name: libGLU
+  - name: freeglut
+  - name: openal-soft
+  - name: cmake
+  - name: expat
+  - name: libjpeg-turbo
+  - name: libpng
+  - name: libvorbis
+  - name: ninja
+  - name: libarchive

@@ -304,23 +304,33 @@ To install the required build dependencies using Homebrew, run the following:
 $ script/bootstrap-mac.sh
 ```
 
-(Or `script/bootstrap-on-macos.sh`, depending on which branch of the code you have downloaded.)
+That script generates `script/vega-env.sh`, which holds the environment variables that the build needs. Source it before building, testing or packaging:
+
+```bash
+$ . script/vega-env.sh
+$ script/build --preset-name=macos-pie-enabled-RelWithDebInfo --build-type=RelWithDebInfo
+```
+
+(The `script/build`, `script/test`, `script/cibuild` and `script/bootstrap` scripts source `script/vega-env.sh` themselves when it exists, so sourcing it by hand is only needed when you run `cmake` directly.)
 
 If you have MacPorts, run the following:
 
 ```bash
-$ sudo port install python312 boost181@1.81.0_12+cmake_scripts+no_single+no_static+python312 glib2 +quartz libepoxy +quartz gtk3 +quartz libsdl2 libGLU freeglut openal-soft cmake expat libjpeg-turbo libpng libvorbis ninja
-$ 
-$ export CMAKE_PREFIX_PATH="/opt/local/"
-$ 
+$ sudo port install python314 boost191+cmake_scripts+no_single+no_static+python314 libepoxy +quartz libsdl2 libsdl2_image libGLU freeglut openal-soft cmake expat libjpeg-turbo libpng libvorbis ninja libarchive
+$
+$ export MacPorts_PREFIX_PATH="$(port -q prefix)"
+$ export CMAKE_PREFIX_PATH="${CMAKE_PREFIX_PATH};${MacPorts_PREFIX_PATH}"
+$
 $ echo "CMAKE_PREFIX_PATH=$CMAKE_PREFIX_PATH"
-$ 
+$
 $ # Keep these lines! Otherwise you will likely get PFNGL... not found errors.
-$ ln -s "$CMAKE_PREFIX_PATH/include/GL" "$CMAKE_PREFIX_PATH/include/OpenGL"
-$ ln -s "$CMAKE_PREFIX_PATH/include/GL" "$CMAKE_PREFIX_PATH/include/GLUT"
+$ ln -sfn "$CMAKE_PREFIX_PATH/include/GL" "$CMAKE_PREFIX_PATH/include/OpenGL"
+$ ln -sfn "$CMAKE_PREFIX_PATH/include/GL" "$CMAKE_PREFIX_PATH/include/GLUT"
+$
+$ export MacPorts_BIN="${MacPorts_PREFIX_PATH}/bin"
 ```
 
-Or, if the branch you're on has the `bootstrap-on-macOS-using-MacPorts.sh` script, just run that, with sudo privileges.
+Or, if the branch you're on has the `bootstrap-on-macOS-using-MacPorts.sh` script, just run that, with sudo privileges; it installs the dependencies listed above and generates `script/vega-env.sh` in the same way that `script/bootstrap-mac.sh` does.
 
 3. Packaging Vega Strike:
 

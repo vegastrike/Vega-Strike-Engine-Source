@@ -38,3 +38,4 @@ test_assets/vegastrike.config
 CMakeUserPresets.json
 vcpkg_installed/
 share/
+script/vega-env.sh

@@ -31,9 +31,6 @@ EXECUTE_PROCESS(COMMAND brew --prefix
                 OUTPUT_STRIP_TRAILING_WHITESPACE
                 COMMAND_ERROR_IS_FATAL ANY)
 SET(CMAKE_PREFIX_PATH "${HomebrewPrefixOut}:${CMAKE_PREFIX_PATH}")
-SET(CMAKE_FIND_FRAMEWORK "LAST")
-SET(CMAKE_FIND_APPBUNDLE "LAST")
-SET(PythonInstalledVia "Homebrew" CACHE STRING "How Python was installed, such as via Homebrew or MacPorts")
 
 EXECUTE_PROCESS(COMMAND brew --prefix libarchive
                 OUTPUT_VARIABLE LIBARCHIVE_PREFIX
