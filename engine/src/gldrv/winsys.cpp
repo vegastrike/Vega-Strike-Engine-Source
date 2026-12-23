@@ -250,26 +250,31 @@ static bool get_screen_measurements() {
     VS_LOG_SDL_INFO((boost::format("total logical window size: w=%1%, h=%2%")
             % total_logical_window_size.w % total_logical_window_size.h).str());
 
-    operation_description = (boost::format("SDL_GetRendererOutputSize(%1%, &usable_window_size_in_pixels.w, &usable_window_size_in_pixels.h)")
-            % renderer).str();
-    if (SDL_GetRendererOutputSize(renderer, &usable_window_size_in_pixels.w, &usable_window_size_in_pixels.h) == 0) {
-        VS_LOG_SDL_SUCCESS(operation_description);
-        VS_LOG_SDL_INFO((boost::format("usable window size in pixels: w=%1%, h=%2%")
-                % usable_window_size_in_pixels.w % usable_window_size_in_pixels.h).str());
-        native_resolution_x = usable_window_size_in_pixels.w;
-        native_resolution_y = usable_window_size_in_pixels.h;
+    if (renderer) {
+        operation_description = (boost::format("SDL_GetRendererOutputSize(%1%, &usable_window_size_in_pixels.w, &usable_window_size_in_pixels.h)")
+               % renderer).str();
+        if (SDL_GetRendererOutputSize(renderer, &usable_window_size_in_pixels.w, &usable_window_size_in_pixels.h) == 0) {
+            VS_LOG_SDL_SUCCESS(operation_description);
+            VS_LOG_SDL_INFO((boost::format("usable window size in pixels: w=%1%, h=%2%")
+                    % usable_window_size_in_pixels.w % usable_window_size_in_pixels.h).str());
+            native_resolution_x = usable_window_size_in_pixels.w;
+            native_resolution_y = usable_window_size_in_pixels.h;
+        } else {
+            VS_LOG_SDL_ERROR(operation_description);
+            return false;
+        }
+
+        operation_description = (boost::format("SDL_RenderGetLogicalSize(%1%, &usable_logical_window_size.w, &usable_logical_window_size.h)")
+                % renderer).str();
+        SDL_RenderGetLogicalSize(renderer, &usable_logical_window_size.w, &usable_logical_window_size.h);
+        VS_LOG_SDL_INFO((boost::format("usable logical window size: w=%1%, h=%2%")
+                % usable_logical_window_size.w % usable_logical_window_size.h).str());
+        configuration().graphics.resolution_x = usable_logical_window_size.w;
+        configuration().graphics.resolution_y = usable_logical_window_size.h;
     } else {
-        VS_LOG_SDL_ERROR(operation_description);
+        VS_LOG_SDL_INFO("No renderer");
         return false;
     }
-
-    operation_description = (boost::format("SDL_RenderGetLogicalSize(%1%, &usable_logical_window_size.w, &usable_logical_window_size.h)")
-            % renderer).str();
-    SDL_RenderGetLogicalSize(renderer, &usable_logical_window_size.w, &usable_logical_window_size.h);
-    VS_LOG_SDL_INFO((boost::format("usable logical window size: w=%1%, h=%2%")
-            % usable_logical_window_size.w % usable_logical_window_size.h).str());
-    configuration().graphics.resolution_x = usable_logical_window_size.w;
-    configuration().graphics.resolution_y = usable_logical_window_size.h;
 
     operation_description = "Getting drawable size";
     SDL_GL_GetDrawableSize(window, &drawable_window_size.w, &drawable_window_size.h);
