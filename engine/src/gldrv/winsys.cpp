@@ -473,16 +473,16 @@ void winsys_warp_pointer(int x, int y) {
  *  (Per Evert: detect available resolutions and only offer those; if not gotten,
  *  fall back to native.)
  *
- *  @param display_index (input) The ID of the display in question
- *  @param display_bounds (input/output) The desired display bounds (input), then
+ *  @param display_ID       (input) The ID of the display in question
+ *  @param display_bounds   (input/output) The desired display bounds (input), then
  *  the actual display bounds if different (output)
- *  @param out_mode (output) The display mode found
+ *  @param out_mode         (output) The display mode found
  */
-void FindFullscreenDisplayMode(const int display_index, SDL_Rect &display_bounds, SDL_DisplayMode *out_mode) {
-    int const num_modes = SDL_GetNumDisplayModes(display_index);
+void FindFullscreenDisplayMode(const int display_ID, SDL_Rect &display_bounds, SDL_DisplayMode *out_mode) {
+    int const num_modes = SDL_GetNumDisplayModes(display_ID);
     for (int i = 0; i < num_modes; ++i) {
         SDL_DisplayMode mode;
-        if (SDL_GetDisplayMode(display_index, i, &mode) != 0) {
+        if (SDL_GetDisplayMode(display_ID, i, &mode) != 0) {
             continue;
         }
         if (mode.w == display_bounds.w && mode.h == display_bounds.h) {
@@ -494,7 +494,7 @@ void FindFullscreenDisplayMode(const int display_index, SDL_Rect &display_bounds
     VS_LOG_AND_FLUSH(serious_warning, (boost::format(
             "Requested fullscreen resolution %1%x%2% not available; falling back to the native/desktop mode")
             % display_bounds.w % display_bounds.h));
-    if (SDL_GetDesktopDisplayMode(display_index, out_mode) == 0) {
+    if (SDL_GetDesktopDisplayMode(display_ID, out_mode) == 0) {
         display_bounds.w = out_mode->w;
         display_bounds.h = out_mode->h;
         return;
