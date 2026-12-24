@@ -91,31 +91,6 @@ static winsys_atexit_func_t   atexit_func         = nullptr;
 static bool redisplay    = false;
 static bool keep_running = true;
 
-
-// Store real resolution
-int native_resolution_x;
-int native_resolution_y;
-
-SDL_Rect total_display_bounds{};
-SDL_Rect usable_display_bounds{};
-SDL_Rect total_window_size_in_pixels{};
-SDL_Rect usable_window_size_in_pixels{};
-SDL_Rect total_logical_window_size{};
-SDL_Rect usable_logical_window_size{};
-SDL_Rect drawable_window_size{};
-
-bool GetSDLDisplayNameByNumber(int screen_number, std::string &screen_name, int &id) {
-    const int num_displays = SDL_GetNumVideoDisplays();
-    if (screen_number < 0 || screen_number >= num_displays) {
-        return false;
-    }
-
-    const char *name = SDL_GetDisplayName(screen_number);
-    screen_name      = name ? name : "Unknown";
-    id               = screen_number;
-    return true;
-}
-
 #define VS_LOG_SDL_ERROR(operation)                                                                            \
     do {                                                                                                       \
         const std::string log_msg = (boost::format("%1%:%2%: %3%: %4% encountered SDL Error %5%") % __FILE__ % \
@@ -140,6 +115,30 @@ bool GetSDLDisplayNameByNumber(int screen_number, std::string &screen_name, int 
         VegaStrikeLogging::VegaStrikeLogger::instance().LogAndFlush(VegaStrikeLogging::vega_log_level::important_info, \
                                                                     log_msg);                                          \
     } while (false)
+
+// Store real resolution
+int native_resolution_x;
+int native_resolution_y;
+
+SDL_Rect total_display_bounds{};
+SDL_Rect usable_display_bounds{};
+SDL_Rect total_window_size_in_pixels{};
+SDL_Rect usable_window_size_in_pixels{};
+SDL_Rect total_logical_window_size{};
+SDL_Rect usable_logical_window_size{};
+SDL_Rect drawable_window_size{};
+
+bool GetSDLDisplayNameByNumber(int screen_number, std::string &screen_name, int &id) {
+    const int num_displays = SDL_GetNumVideoDisplays();
+    if (screen_number < 0 || screen_number >= num_displays) {
+        return false;
+    }
+
+    const char *name = SDL_GetDisplayName(screen_number);
+    screen_name      = name ? name : "Unknown";
+    id               = screen_number;
+    return true;
+}
 
 static bool TryCreatingWindowAndRenderer(const char *title, const int width, const int height,
                                          const char *render_driver_hint, const Uint32 video_flags, SDL_Window **window,
