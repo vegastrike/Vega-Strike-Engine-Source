@@ -461,8 +461,8 @@ static bool get_screen_measurements() {
     if (SDL_GetCurrentRenderOutputSize(renderer, &usable_logical_window_size.w, &usable_logical_window_size.h)) {
         VS_LOG_SDL_SUCCESS(operation_description);
         VS_LOG_SDL_INFO((boost::format("usable logical window size: w=%1%, h=%2%") % usable_logical_window_size.w % usable_logical_window_size.h).str());
-        (configuration()).graphics.resolution_x = usable_logical_window_size.w;
-        (configuration()).graphics.resolution_y = usable_logical_window_size.h;
+        configuration().graphics.resolution_x = usable_logical_window_size.w;
+        configuration().graphics.resolution_y = usable_logical_window_size.h;
     } else {
         VS_LOG_SDL_ERROR(operation_description);
         return false;
@@ -471,30 +471,20 @@ static bool get_screen_measurements() {
     return true;
 }
 
-/*---------------------------------------------------------------------------*/
-/*!
- *  Sets up the SDL OpenGL rendering context
- *  \author  jfpatry
- *  \date    Created:  2000-10-20
- */
-static bool setup_sdl_video_mode() {
-    int screen_number = 0;
-    Uint32 video_flags = 0;
-    int bpp = 0;
-    SDL_Rect display_bounds;
-    std::string screen_name = "";
-    SDL_DisplayID instance_ID;
-    SDL_DisplayMode mode_for_ID{};
+static void SetColorDepthEtc() {
+    int const bpp = gl_options.color_depth;
 
-    bpp = gl_options.color_depth;
-
-    int rs, gs, bs;
+    int rs;
+    int gs;
+    int bs;
     rs = gs = bs = (bpp == 16) ? 5 : 8;
     if (configuration().graphics.rgb_pixel_format == "undefined") {
-        (configuration()).graphics.rgb_pixel_format = ((bpp == 16) ? "555" : "888");
+        configuration().graphics.rgb_pixel_format = ((bpp == 16) ? "555" : "888");
     }
-    if ((configuration().graphics.rgb_pixel_format.length() == 3) && isdigit(configuration().graphics.rgb_pixel_format[0])
-            && isdigit(configuration().graphics.rgb_pixel_format[1]) && isdigit(configuration().graphics.rgb_pixel_format[2])) {
+    if ((configuration().graphics.rgb_pixel_format.length() == 3) &&
+        isdigit(configuration().graphics.rgb_pixel_format[0]) &&
+        isdigit(configuration().graphics.rgb_pixel_format[1]) &&
+        isdigit(configuration().graphics.rgb_pixel_format[2])) {
         rs = configuration().graphics.rgb_pixel_format[0] - '0';
         gs = configuration().graphics.rgb_pixel_format[1] - '0';
         bs = configuration().graphics.rgb_pixel_format[2] - '0';
@@ -503,7 +493,7 @@ static bool setup_sdl_video_mode() {
     int otherattributes;
     if (bpp == 16) {
         otherattributes = 8;
-        otherbpp = 32;
+        otherbpp        = 32;
         SDL_GL_SetAttribute(SDL_GL_RED_SIZE, rs);
         SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, gs);
         SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, bs);
@@ -511,7 +501,7 @@ static bool setup_sdl_video_mode() {
         SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     } else {
         otherattributes = 5;
-        otherbpp = 16;
+        otherbpp        = 16;
         SDL_GL_SetAttribute(SDL_GL_RED_SIZE, rs);
         SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, gs);
         SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, bs);
@@ -521,54 +511,89 @@ static bool setup_sdl_video_mode() {
     if (configuration().graphics.gl_accelerated_visual) {
         SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
     }
+}
+
+/**
+ * Find the first fullscreen display mode matching the given display_ID and display_bounds, with fallback to the current
+ * (native) desktop resolution, so that we never fail to enter fullscreen. (Per Evert: detect available resolutions and
+ * only offer those; if not gotten, fall back to native.)
+ *
+ * @param display_ID (input) The ID of the display in question
+ * @param display_bounds (input/output) The desired display bounds (input), then the actual display bounds if different (output)
+ * @param mode_for_ID (output) The display mode found
+ */
+void FindFullscreenDisplayMode(const SDL_DisplayID display_ID, SDL_Rect &display_bounds,
+                                      SDL_DisplayMode &mode_for_ID) {
+    int               num_modes = 0;
+    bool              found     = false;
+    SDL_DisplayMode **modes     = SDL_GetFullscreenDisplayModes(display_ID, &num_modes);
+    if (modes != nullptr) {
+        for (int i = 0; i < num_modes; ++i) {
+            SDL_DisplayMode  const*mode = modes[i];
+            SDL_GetDisplayBounds(display_ID, &display_bounds);
+            if ((mode->w == display_bounds.w) && (mode->h == display_bounds.h)) {
+                found       = true;
+                mode_for_ID = *mode;
+                break;
+            }
+        }
+    }
+    if (!found) {
+        // The requested resolution isn't an available fullscreen mode. Fall
+        // back to the native/desktop mode rather than aborting, so a stale or
+        // unsupported resolution doesn't prevent the game from starting in
+        // fullscreen. The settings UI only offers detected modes, so this only
+        // trips on a bad/legacy configured resolution.
+        VS_LOG_AND_FLUSH(serious_warning, (boost::format("Requested fullscreen resolution %1%x%2% not available; "
+                                                         "falling back to the native/desktop mode") %
+                                           display_bounds.w % display_bounds.h));
+        const SDL_DisplayMode *desktop_mode = SDL_GetDesktopDisplayMode(display_ID);
+        if (desktop_mode != nullptr) {
+            mode_for_ID = *desktop_mode;
+            SDL_GetDisplayBounds(display_ID, &display_bounds);
+        } else {
+            VS_LOG_FLUSH_EXIT(fatal, "Could not get desktop display mode", 1);
+        }
+    }
+    SDL_free(modes);
+}
+
+/*---------------------------------------------------------------------------*/
+/*!
+ *  Sets up the SDL OpenGL rendering context
+ *  \author  jfpatry
+ *  \date    Created:  2000-10-20
+ */
+static bool setup_sdl_video_mode() {
+    int const screen_number = configuration().graphics.screen;
+    Uint32 video_flags = 0;
+    SDL_Rect display_bounds{};
+    std::string screen_name{};
+    SDL_DisplayID display_ID;
+    SDL_DisplayMode mode_for_ID{};
+
+    SetColorDepthEtc();
+
     int width = configuration().graphics.resolution_x;
     int height = configuration().graphics.resolution_y;
-    screen_number = configuration().graphics.screen;
-    bool full_screen = configuration().graphics.full_screen;
+    bool const full_screen = configuration().graphics.full_screen;
 
-    bool result = get_sdl_display_name_by_number(screen_number, screen_name, instance_ID);
+    bool result = get_sdl_display_name_by_number(screen_number, screen_name, display_ID);
+    if (!result) {
+        VS_LOG_FLUSH_EXIT(fatal, (boost::format("Could not get display name by number %1%") % screen_number), 1);
+    }
 
     // width and height are from the config file. We check if this resolution
     // is supported in full screen mode.
     if (full_screen) {
         video_flags |= SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN | SDL_WINDOW_HIDDEN;
-        int num_modes = 0;
-        bool found = false;
-        SDL_DisplayMode** modes = SDL_GetFullscreenDisplayModes(instance_ID, &num_modes);
-        if (modes) {
-            SDL_DisplayMode* mode = nullptr;
-            for (int i = 0; i < num_modes; ++i) {
-                mode = modes[i];
-                SDL_GetDisplayBounds(instance_ID, &display_bounds);
-                if ((mode->w == width) && (mode->h == height)) {
-                    found = true;
-                    mode_for_ID = *mode;
-                    break;
-                }
-            }
-        }
-        if (found == false) {
-            // The requested resolution isn't an available fullscreen mode. Fall
-            // back to the native/desktop mode rather than aborting, so a stale or
-            // unsupported resolution doesn't prevent the game from starting in
-            // fullscreen. The settings UI only offers detected modes, so this only
-            // trips on a bad/legacy configured resolution.
-            VS_LOG_AND_FLUSH(serious_warning, (boost::format("Requested fullscreen resolution %1%x%2% not available; falling back to the native/desktop mode") % width % height));
-            const SDL_DisplayMode *desktop_mode = SDL_GetDesktopDisplayMode(instance_ID);
-            if (desktop_mode != nullptr) {
-                mode_for_ID = *desktop_mode;
-                SDL_GetDisplayBounds(instance_ID, &display_bounds);
-            } else {
-                VS_LOG_FLUSH_EXIT(fatal, "Could not get desktop display mode", 1);
-            }
-        }
-        SDL_free(modes);
+        FindFullscreenDisplayMode(display_ID, display_bounds, mode_for_ID);
     } else { // Not full screen
         video_flags |= SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN;
-        const SDL_DisplayMode* desktop_mode = SDL_GetDesktopDisplayMode(instance_ID);
+        const SDL_DisplayMode* desktop_mode = SDL_GetDesktopDisplayMode(display_ID);
         if (desktop_mode != nullptr) {
             mode_for_ID = *desktop_mode;
-            SDL_GetDisplayBounds(instance_ID, &display_bounds);
+            SDL_GetDisplayBounds(display_ID, &display_bounds);
         } else {
             VS_LOG_FLUSH_EXIT(fatal, "Could not get desktop display mode", 1);
         }
@@ -862,13 +887,13 @@ static void winsys_refresh_joysticks() {
 // re-inits the viewport and updates configuration().graphics.resolution_x/y.
 // In fullscreen, SDL_SetWindowSize is ignored; instead match and set a fullscreen
 // display mode (as the startup path does).
-void winsys_apply_resolution(int width, int height, bool fullscreen) {
+void winsys_apply_resolution(const int width, const int height, const bool fullscreen) {
     auto &g = configuration().graphics;
     g.resolution_x = width;
     g.resolution_y = height;
     g.full_screen = fullscreen;
 
-    int screen_number = g.screen;
+    const int screen_number = g.screen;
     std::string screen_name;
     SDL_DisplayID instance_ID = 0;
     get_sdl_display_name_by_number(screen_number, screen_name, instance_ID);
@@ -885,7 +910,9 @@ void winsys_apply_resolution(int width, int height, bool fullscreen) {
                 }
             }
         }
-        if (modes) SDL_free(modes);
+        if (modes) {
+            SDL_free(modes);
+        }
     } else {
         SDL_SetWindowFullscreen(window, false);
         SDL_SetWindowSize(window, width, height);
@@ -895,7 +922,7 @@ void winsys_apply_resolution(int width, int height, bool fullscreen) {
     // GL viewport update for the new mode. In windowed this normally fires via
     // SDL_EVENT_WINDOW_RESIZED; fullscreen mode changes may not, so force it here.
     get_screen_measurements();
-    if (reshape_func) {
+    if (reshape_func != nullptr) {
         (*reshape_func)(native_resolution_x, native_resolution_y);
     }
 }
