@@ -36,8 +36,21 @@
 set -e
 
 echo "--------------------------"
-echo "--- build | 2026-11-21 ---"
+echo "--- build | 2026-12-20 ---"
 echo "--------------------------"
+
+SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/vega-env-generate.sh"
+if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
+  # shellcheck source=script/vega-env-generate.sh
+  . "${SCRIPT_PATH}"
+else
+  echo "Error locating vega-env-generate.sh"
+  exit 3
+fi
+
+# Pick up the build environment that the platform's bootstrap script calculated,
+# if it generated one.
+load_vega_env
 
 #----------------------------------
 # validate parameters
@@ -80,14 +93,11 @@ mkdir -pv "${BUILD_DIR}"
 cmake --preset "$preset_name"
 
 MAX_THREADS_TO_BUILD_WITH=6
-if [ -f ./script/num_cpus ] && [ -x ./script/num_cpus ]
-then
-  num_threads_to_build_with=$(./script/num_cpus)
-elif [ -f ./num_cpus ] && [ -x ./num_cpus ]
-then
-  num_threads_to_build_with=$(./num_cpus)
+SCRIPT_PATH="$(dirname "${BASH_SOURCE[0]}")/num_cpus"
+if [ -f "${SCRIPT_PATH}" ] && [ -x "${SCRIPT_PATH}" ]; then
+  num_threads_to_build_with=$("${SCRIPT_PATH}")
 else
-  echo "Error locating num_cpus script"
+  echo "Error locating num_cpus"
   exit 3
 fi
 

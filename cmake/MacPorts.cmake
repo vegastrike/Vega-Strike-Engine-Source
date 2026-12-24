@@ -25,18 +25,17 @@
 # along with Vega Strike.  If not, see <https://www.gnu.org/licenses/>.
 #
 
-SET(CMAKE_PREFIX_PATH "/opt/local")
-SET(Boost_INCLUDE_DIR "/opt/local/libexec/boost/1.87/include" CACHE STRING "Boost install directory")
-SET(Boost_DIR "/opt/local/libexec/boost/1.87/lib/cmake/Boost-1.87.0" CACHE STRING "Boost root directory")
-SET(CMAKE_FIND_FRAMEWORK "LAST")
-SET(CMAKE_FIND_APPBUNDLE "LAST")
-SET(PythonInstalledVia "MacPorts" CACHE STRING "How Python was installed, such as via Homebrew or MacPorts")
+IF (DEFINED ENV{MacPorts_PREFIX_PATH} AND NOT "$ENV{MacPorts_PREFIX_PATH}" STREQUAL "")
+    SET(CMAKE_PREFIX_PATH "$ENV{MacPorts_PREFIX_PATH}:${CMAKE_PREFIX_PATH}")
+ELSE ()
+    EXECUTE_PROCESS(COMMAND port -q prefix
+            OUTPUT_VARIABLE MacPortsPrefixOut
+            ERROR_VARIABLE MacPortsPrefixErr
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            COMMAND_ERROR_IS_FATAL ANY)
+    SET(ENV{MacPorts_PREFIX_PATH} "${MacPortsPrefixOut}")
+    SET(CMAKE_PREFIX_PATH "${MacPortsPrefixOut}:${CMAKE_PREFIX_PATH}")
+ENDIF ()
 
-SET(INSTALL_GTEST CACHE "OFF")
-SET(USE_GTEST CACHE "OFF")
-
-# Is this correct?
-SET(MacPortsLibArchivePrefix CACHE "/opt/local/libarchive/")
-
-SET(LibArchive_INCLUDE_DIR "${MacPortsLibArchivePrefix}/include")
-SET(LibArchive_LIBRARY "${MacPortsLibArchivePrefix}/lib")
+SET(Boost_INCLUDE_DIR "$ENV{MacPorts_PREFIX_PATH}/libexec/boost/1.91/include" CACHE FILEPATH "Boost install directory")
+SET(Boost_DIR "$ENV{MacPorts_PREFIX_PATH}/libexec/boost/1.91/lib/cmake/Boost-1.91.0" CACHE FILEPATH "Boost root directory")

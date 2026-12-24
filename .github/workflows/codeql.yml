@@ -40,7 +40,7 @@ jobs:
 
       # Initializes the CodeQL tools for scanning.
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
@@ -58,14 +58,12 @@ jobs:
           COMPILER: gcc
           INSTALL_GTEST: 0
           USE_GTEST: 0
-          INSTALL_SDL3: 1
-          INSTALL_SDL3_IMAGE: 1
           IS_RELEASE: 0
         run: |
           sudo script/bootstrap 0
           script/build --preset-name=linux-unix-makefiles-pie-enabled-glvnd-debug --build-type=Debug
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: "/language:${{matrix.language}}"

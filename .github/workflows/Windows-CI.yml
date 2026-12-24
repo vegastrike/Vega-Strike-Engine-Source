@@ -88,7 +88,7 @@ jobs:
         uses: lukka/get-cmake@16e8153a8b4918849d92aad131befe67a3705daa # v4.5.0
 
       - name: Install vcpkg
-        uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11.6
+        uses: lukka/run-vcpkg@c44e6faf1a63061f4191a7cca2814d3873963165 # v11.7
         with:
           binaryCachePath: "${{ github.workspace }}/vcpkgBCache"
           runVcpkgInstall: true
