@@ -471,6 +471,9 @@ static bool get_screen_measurements() {
     return true;
 }
 
+/**
+ * Set the GL color depth, acceleration (true or false), and associated settings. Called from setup_sdl_video_mode().
+ */
 static void SetColorDepthEtc() {
     int const bpp = gl_options.color_depth;
 
@@ -518,22 +521,22 @@ static void SetColorDepthEtc() {
  * (native) desktop resolution, so that we never fail to enter fullscreen. (Per Evert: detect available resolutions and
  * only offer those; if not gotten, fall back to native.)
  *
- * @param display_ID (input) The ID of the display in question
- * @param display_bounds (input/output) The desired display bounds (input), then the actual display bounds if different (output)
- * @param mode_for_ID (output) The display mode found
+ * @param display_ID        (input) The ID of the display in question
+ * @param display_bounds    (input/output) The desired display bounds (input), then the actual display bounds if
+ * different (output)
+ * @param out_mode          (output) The display mode found
  */
-void FindFullscreenDisplayMode(const SDL_DisplayID display_ID, SDL_Rect &display_bounds,
-                                      SDL_DisplayMode &mode_for_ID) {
+void FindFullscreenDisplayMode(const SDL_DisplayID display_ID, SDL_Rect &display_bounds, SDL_DisplayMode &out_mode) {
     int               num_modes = 0;
     bool              found     = false;
     SDL_DisplayMode **modes     = SDL_GetFullscreenDisplayModes(display_ID, &num_modes);
     if (modes != nullptr) {
         for (int i = 0; i < num_modes; ++i) {
-            SDL_DisplayMode  const*mode = modes[i];
+            SDL_DisplayMode const *mode = modes[i];
             SDL_GetDisplayBounds(display_ID, &display_bounds);
             if ((mode->w == display_bounds.w) && (mode->h == display_bounds.h)) {
-                found       = true;
-                mode_for_ID = *mode;
+                found    = true;
+                out_mode = *mode;
                 break;
             }
         }
@@ -549,7 +552,7 @@ void FindFullscreenDisplayMode(const SDL_DisplayID display_ID, SDL_Rect &display
                                            display_bounds.w % display_bounds.h));
         const SDL_DisplayMode *desktop_mode = SDL_GetDesktopDisplayMode(display_ID);
         if (desktop_mode != nullptr) {
-            mode_for_ID = *desktop_mode;
+            out_mode = *desktop_mode;
             SDL_GetDisplayBounds(display_ID, &display_bounds);
         } else {
             VS_LOG_FLUSH_EXIT(fatal, "Could not get desktop display mode", 1);
