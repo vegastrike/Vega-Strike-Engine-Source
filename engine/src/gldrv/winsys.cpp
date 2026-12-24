@@ -468,12 +468,17 @@ void winsys_warp_pointer(int x, int y) {
 /*---------------------------------------------------------------------------*/
 /*!
  *  Find the SDL display mode matching the requested resolution on the given
- *  display, returning true if matched. Falls back to the desktop (native) mode
- *  when the requested resolution isn't an available fullscreen mode, so we never
- *  fail to enter fullscreen (per Evert: detect available resolutions and only
- *  offer those; if not gotten, fall back to native).
+ *  display. Falls back to the desktop (native) mode when the requested resolution
+ *  isn't an available fullscreen mode, so we never fail to enter fullscreen.
+ *  (Per Evert: detect available resolutions and only offer those; if not gotten,
+ *  fall back to native.)
+ *
+ *  @param display_index (input) The ID of the display in question
+ *  @param display_bounds (input/output) The desired display bounds (input), then
+ *  the actual display bounds if different (output)
+ *  @param out_mode (output) The display mode found
  */
-static void find_fullscreen_display_mode(int display_index, SDL_Rect &display_bounds, SDL_DisplayMode *out_mode) {
+void FindFullscreenDisplayMode(const int display_index, SDL_Rect &display_bounds, SDL_DisplayMode *out_mode) {
     int const num_modes = SDL_GetNumDisplayModes(display_index);
     for (int i = 0; i < num_modes; ++i) {
         SDL_DisplayMode mode;
@@ -567,7 +572,7 @@ static bool setup_sdl_video_mode() {
     // is supported in full screen mode.
     if (full_screen) {
         video_flags |= SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN | SDL_WINDOW_HIDDEN | SDL_WINDOW_ALLOW_HIGHDPI;
-        find_fullscreen_display_mode(display_ID, display_bounds, &mode_for_ID);
+        FindFullscreenDisplayMode(display_ID, display_bounds, &mode_for_ID);
     } else { // Not full screen
         video_flags |= SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN | SDL_WINDOW_ALLOW_HIGHDPI;
         if (SDL_GetDesktopDisplayMode(display_ID, &mode_for_ID) == 0) {
@@ -857,7 +862,7 @@ void winsys_apply_resolution(int width, int height, const bool full_screen) {
         SDL_DisplayMode fs_mode;
         SDL_Rect display_bounds{};
         const int screen_number = g.screen;
-        find_fullscreen_display_mode(screen_number, display_bounds, &fs_mode);
+        FindFullscreenDisplayMode(screen_number, display_bounds, &fs_mode);
         SDL_SetWindowDisplayMode(window, &fs_mode);
     } else {
         SDL_SetWindowFullscreen(window, 0);
