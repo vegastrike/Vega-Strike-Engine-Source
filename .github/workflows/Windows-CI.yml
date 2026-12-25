@@ -85,7 +85,7 @@ jobs:
           update-environment: false
 
       - name: Install CMake
-        uses: lukka/get-cmake@16e8153a8b4918849d92aad131befe67a3705daa # v4.5.0
+        uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
 
       - name: Install vcpkg
         uses: lukka/run-vcpkg@c44e6faf1a63061f4191a7cca2814d3873963165 # v11.7

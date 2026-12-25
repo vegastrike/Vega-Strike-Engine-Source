@@ -60,6 +60,12 @@ jobs:
             const git_sha = context.sha.substring(0, 7)
             core.exportVariable('SHORT_SHA', git_sha);
 
+      - name: Extract tag name
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          "TAG_NAME=$($env:GITHUB_REF -replace '^refs/tags/', '')" >> $env:GITHUB_ENV
+
       - name: Test tag name and short SHA
         run: |
           echo "${TAG_NAME}"
@@ -99,7 +105,7 @@ jobs:
           update-environment: false
 
       - name: Install CMake
-        uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+        uses: lukka/get-cmake@bfa51c43844b33e09e8759b33b95d6b66f879944 # v4.5.2
 
       - name: Install NSIS
         if: ${{ matrix.install-nsis }}
@@ -144,8 +150,8 @@ jobs:
           pythonLocation: ${{ steps.vega-py-setup.outputs.python-path }}
 
       - name: Upload the artifacts
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
-        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
+        if: github.ref_type == 'tag'
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           files: "packages/*.*"
