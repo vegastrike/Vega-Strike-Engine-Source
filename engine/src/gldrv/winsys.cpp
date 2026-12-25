@@ -221,11 +221,16 @@ static bool GetScreenAndWindowMeasurements() {
     int         configured_height = configuration().graphics.resolution_y;
     int         screen_number     = configuration().graphics.screen;
     bool        full_screen       = configuration().graphics.full_screen;
+    float       ddpi;
+    float       hdpi;
+    float       vdpi;
+    SDL_DisplayMode mode;
 
     std::string operation_description =
             (boost::format("GetSDLDisplayNameByNumber(%1%, screen_name, instance_ID)") % screen_number).str();
     if (GetSDLDisplayNameByNumber(screen_number, screen_name, display_id)) {
         VS_LOG_SDL_SUCCESS(operation_description);
+        VS_LOG_SDL_INFO((boost::format("Display name: %1%") % screen_name).str());
     } else {
         VS_LOG_SDL_ERROR(operation_description);
         return false;
@@ -260,6 +265,35 @@ static bool GetScreenAndWindowMeasurements() {
         return false;
     }
 
+    operation_description = (boost::format("SDL_GetDisplayDPI(%1%, &ddpi, &hdpi, &vdpi)") % display_id).str();
+    if (SDL_GetDisplayDPI(display_id, &ddpi, &hdpi, &vdpi) == 0) {
+        VS_LOG_SDL_SUCCESS(operation_description);
+        VS_LOG_SDL_INFO((boost::format("diagonal DPI: %1%") % ddpi).str());
+        VS_LOG_SDL_INFO((boost::format("horizontal DPI: %1%") % hdpi).str());
+        VS_LOG_SDL_INFO((boost::format("Vertical DPI: %1%") % vdpi).str());
+    } else {
+        VS_LOG_SDL_ERROR(operation_description);
+        return false;
+    }
+
+    operation_description = (boost::format("SDL_GetCurrentDisplayMode(%1%, &mode)") % display_id).str();
+    if (SDL_GetCurrentDisplayMode(display_id, &mode) == 0) {
+        VS_LOG_SDL_SUCCESS(operation_description);
+        VS_LOG_SDL_INFO((boost::format("fmt=%1% w=%2% h=%3% refresh=%4%") % SDL_GetPixelFormatName(mode.format) % mode.w % mode.h % mode.refresh_rate).str());
+    } else {
+        VS_LOG_SDL_ERROR(operation_description);
+        return false;
+    }
+
+    operation_description = (boost::format("SDL_GetDesktopDisplayMode(%1%, &mode)") % display_id).str();
+    if (SDL_GetDesktopDisplayMode(display_id, &mode) == 0) {
+        VS_LOG_SDL_SUCCESS(operation_description);
+        VS_LOG_SDL_INFO((boost::format("fmt=%1% w=%2% h=%3% refresh=%4%") % SDL_GetPixelFormatName(mode.format) % mode.w % mode.h % mode.refresh_rate).str());
+    } else {
+        VS_LOG_SDL_ERROR(operation_description);
+        return false;
+    }
+
     operation_description =
             (boost::format(
                      "SDL_GetWindowSizeInPixels(%1%, &total_window_size_in_pixels.w, &total_window_size_in_pixels.h)") %
@@ -279,6 +313,13 @@ static bool GetScreenAndWindowMeasurements() {
                      total_logical_window_size.h)
                             .str());
 
+    operation_description = "Getting drawable size";
+    SDL_GL_GetDrawableSize(window, &drawable_window_size.w, &drawable_window_size.h);
+    VS_LOG_SDL_INFO(
+            (boost::format("drawable size: w=%1%, h=%2%") % drawable_window_size.w % drawable_window_size.h).str());
+    configuration().graphics.resolution_x = drawable_window_size.w;
+    configuration().graphics.resolution_y = drawable_window_size.h;
+
     if (renderer) {
         operation_description = (boost::format("SDL_GetRendererOutputSize(%1%, &usable_window_size_in_pixels.w, "
                                                "&usable_window_size_in_pixels.h)") %
@@ -297,6 +338,14 @@ static bool GetScreenAndWindowMeasurements() {
             return false;
         }
 
+        operation_description = (boost::format("SDL_RenderSetLogicalSize(..., w=%1%, h=%2%") % configuration().graphics.resolution_x % configuration().graphics.resolution_y).str();
+        if (SDL_RenderSetLogicalSize(renderer, configuration().graphics.resolution_x, configuration().graphics.resolution_y) == 0) {
+            VS_LOG_SDL_SUCCESS(operation_description);
+        } else {
+            VS_LOG_SDL_ERROR(operation_description);
+            return false;
+        }
+
         operation_description = (boost::format("SDL_RenderGetLogicalSize(%1%, &usable_logical_window_size.w, "
                                                "&usable_logical_window_size.h)") %
                                  renderer)
@@ -305,17 +354,10 @@ static bool GetScreenAndWindowMeasurements() {
         VS_LOG_SDL_INFO((boost::format("usable logical window size: w=%1%, h=%2%") % usable_logical_window_size.w %
                          usable_logical_window_size.h)
                                 .str());
-        configuration().graphics.resolution_x = usable_logical_window_size.w;
-        configuration().graphics.resolution_y = usable_logical_window_size.h;
     } else {
         VS_LOG_SDL_INFO("No renderer");
         return false;
     }
-
-    operation_description = "Getting drawable size";
-    SDL_GL_GetDrawableSize(window, &drawable_window_size.w, &drawable_window_size.h);
-    VS_LOG_SDL_INFO(
-            (boost::format("drawable size: w=%1%, h=%2%") % drawable_window_size.w % drawable_window_size.h).str());
 
     operation_description = "Calculating aspect ratios";
     if (configuration().graphics.resolution_y == 0) {
@@ -792,11 +834,11 @@ void winsys_init(int *argc, char **argv, char const *window_title, char const *i
         SDL_ClearError();
     }
 
-    // SDL_INIT_AUDIO|
 #ifdef NO_SDL_JOYSTICK
-    constexpr Uint32 sdl_flags = SDL_INIT_VIDEO;
+    constexpr Uint32 sdl_flags = SDL_INIT_VIDEO | SDL_INIT_AUDIO;
 #else
-    constexpr Uint32 sdl_flags = SDL_INIT_VIDEO | SDL_INIT_JOYSTICK;
+    // Automatically initializes joysticks as well
+    constexpr Uint32 sdl_flags = SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER;
 #endif
 
     gl_options.color_depth = configuration().graphics.color_depth;
