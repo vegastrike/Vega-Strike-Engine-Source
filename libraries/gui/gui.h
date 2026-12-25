@@ -35,7 +35,7 @@ class SDL_Window;
 extern bool gui_initialized;
 extern SDL_Window* current_window;
 
-void InitGui();
+void InitGui(SDL_Window *window, const SDL_GLContext *context);
 void RequestImGuiFontSize(float fontSize);
 void ImGui_ApplyPendingFontSize();
 void CleanupGui();

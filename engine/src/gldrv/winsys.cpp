@@ -775,7 +775,7 @@ static bool SetupSDLVideoMode() {
     GetScreenAndWindowMeasurements();
 
     // Initialize imgui
-    InitGui();
+    InitGui(window, &gl_context);
     // Apply the persisted font size (config was loaded before this). Without
     // this the ImGui UI resets to the 18.0f hardcoded default in InitGui()
     // regardless of the saved graphics.font_point; the pending request is
