@@ -42,6 +42,8 @@
 #ifdef _WIN32
 #include <direct.h>
 #endif
+#include <memory>
+#include <mutex>
 #include "src/gfxlib.h"
 #include "src/in_kb.h"
 #include "root_generic/lin_time.h"
@@ -143,6 +145,98 @@ std::pair<std::string, std::string> ParseCommandLine(int argc, char **CmdLine);
  */
 int readCommandLineOptions(int argc, char **argv);
 
+void closeRenderer() {
+    VS_LOG(info, "Shutting down renderer...");
+    Audio::SceneManager::getSingleton()->setRenderer(SharedPtr<Audio::Renderer>());
+}
+
+static Animation *SplashScreen = nullptr;
+static bool BootstrapMyStarSystemLoading = true;
+
+extern void InitUnitTables();
+extern void CleanupUnitTables();
+bool is_vista = false;
+
+static std::once_flag game_cleanup_flag;
+
+static void DoGameCleanup(const bool should_be_clean_exit) {
+    if (should_be_clean_exit) {
+        // Output this message both to the console and to the logs
+        std::cout << "Thank you for playing!" << std::endl;
+        VS_LOG(info, "Thank you for playing!");
+    }
+    closeRenderer();
+    VegaStrikeLogging::VegaStrikeLogger::instance().FlushLogsProgramExiting();
+    if (should_be_clean_exit && _Universe != nullptr) {
+        _Universe->WriteSaveGame(true);
+    }
+    for (size_t i = 0; i < active_missions.size(); ++i) {
+        if (active_missions[i] != nullptr) {
+            active_missions[i]->DirectorEnd();
+        }
+    }
+    STATIC_VARS_DESTROYED = true;
+
+#ifdef _WIN32
+#if defined (_MSC_VER) && defined (_DEBUG)
+    if (should_be_clean_exit && !cleanexit) {
+        _RPT0( _CRT_ERROR, "WARNING: Vega Strike exit not clean\n" );
+    }
+    // return;
+#endif
+#else
+    if (should_be_clean_exit) {
+        while (!cleanexit) {
+            usleep(10000);
+        }
+    }
+#endif
+
+#ifdef CG_SUPPORT
+    if (cloak_cg->vertexProgram) {
+        cgDestroyProgram(cloak_cg->vertexProgram);
+    }
+    if (cloak_cg->shaderContext) {
+        cgDestroyContext(cloak_cg->shaderContext);
+    }
+#endif
+
+    Music::CleanupMuzak();
+    AUDDestroy();
+
+    // // Clear cached PyObject pointers before Py_Finalize() to prevent the
+    // // global compiled_python hashtable from holding dangling pointers that
+    // // corrupt Python's GC during static destruction after exit.
+    // // Decrement reference counts for all cached PyCodeObjects first.
+    // for (auto &pair : compiled_python) {
+    //     Py_XDECREF(pair.second);
+    // }
+    // compiled_python.clear();
+    //
+    // Don't call this explicitly -- leads to segfaults on exit
+    // if (Py_IsInitialized()) {
+    //     Py_Finalize();
+    // }
+    if (SplashScreen != nullptr) {
+        delete SplashScreen;
+        SplashScreen = nullptr;
+    }
+    if (forcefeedback != nullptr) {
+        delete forcefeedback;
+        forcefeedback = nullptr;
+    }
+
+    delete _Universe;
+    CleanupUnitTables();
+
+    delete[] CONFIGFILE;
+
+    // Just to be sure -- stephengtuggy 2020-07-27
+    VegaStrikeLogging::VegaStrikeLogger::instance().FlushLogsProgramExiting();
+
+    winsys_shutdown();
+}
+
 // FIXME: Code should throw exception instead of calling winsys_exit            // Should it really? - stephengtuggy 2020-10-25
 void VSExit(int code) {
     Music::CleanupMuzak();
@@ -152,36 +246,8 @@ void VSExit(int code) {
     winsys_exit(code);
 }
 
-void cleanup(void) {
-    // stephengtuggy 2020-10-30: Output message both to the console and to the logs
-    printf("Thank you for playing!\n");
-    VS_LOG(info, "Thank you for playing!");
-    VegaStrikeLogging::VegaStrikeLogger::instance().FlushLogsProgramExiting();
-    STATIC_VARS_DESTROYED = true;
-    if (_Universe != nullptr) {
-        _Universe->WriteSaveGame(true);
-    }
-#ifdef _WIN32
-#if defined (_MSC_VER) && defined (_DEBUG)
-    if (!cleanexit) {
-        _RPT0( _CRT_ERROR, "WARNING: Vega Strike exit not clean\n" );
-    }
-    return;
-#endif
-#else
-    while (!cleanexit) {
-        usleep(10000);
-    }
-#endif
-
-#if defined (CG_SUPPORT)
-    if (cloak_cg->vertexProgram) cgDestroyProgram( cloak_cg->vertexProgram );
-    if (cloak_cg->shaderContext) cgDestroyContext( cloak_cg->shaderContext );
-#endif
-    Music::CleanupMuzak();
-    winsys_shutdown();
-    AUDDestroy();
-    delete[] CONFIGFILE;
+void cleanup(const bool should_be_clean_exit) {
+    std::call_once(game_cleanup_flag, DoGameCleanup, should_be_clean_exit);
 }
 
 LeakVector<Mission *> active_missions;
@@ -229,11 +295,6 @@ void initScenes() {
     sm->createScene("space");
 
     sm->setSceneActive("video", true);
-}
-
-void closeRenderer() {
-    VS_LOG(info, "Shutting down renderer...");
-    Audio::SceneManager::getSingleton()->setRenderer(SharedPtr<Audio::Renderer>());
 }
 
 extern void InitUnitTables();
@@ -363,7 +424,7 @@ int main(int argc, char *argv[]) {
 
     int const exit_code = readCommandLineOptions(argc, argv);
     if (exit_code >= 0) {
-        return exit_code;
+        VSExit(exit_code);
     }
 
     //might overwrite the default mission with the command line
@@ -393,8 +454,6 @@ int main(int argc, char *argv[]) {
     TheTopLevelUnit = new Unit(0);
     _Universe->Loop(bootstrap_first_loop);
 
-    closeRenderer();
-
     cleanup();
 
     delete _Universe;
@@ -403,9 +462,6 @@ int main(int argc, char *argv[]) {
     VegaStrikeLogging::VegaStrikeLogger::instance().FlushLogsProgramExiting();
     return 0;
 }
-
-static Animation *SplashScreen = nullptr;
-static bool BootstrapMyStarSystemLoading = true;
 
 void SetStarSystemLoading(bool value) {
     BootstrapMyStarSystemLoading = value;
@@ -797,12 +853,14 @@ std::pair<std::string, std::string> ParseCommandLine(int argc, char **lpCmdLine)
 
     if (cmd_args.count("help")) {
         std::cout << vs_switches << std::endl;
-        exit(0);
+        cleanexit = true;
+        VSExit(0);
     }
 
     if (cmd_args.count("version")) {
         std::cout << kVersionMessage << std::endl;
-        exit(0);
+        cleanexit = true;
+        VSExit(0);
     }
 
     if (cmd_args.count("configure")) {
@@ -856,7 +914,7 @@ std::pair<std::string, std::string> ParseCommandLine(int argc, char **lpCmdLine)
         } catch (std::ios_base::failure &inputFailure) {
             std::cout << "Error reading coordinates for player location: " << inputFailure.what()
                     << std::endl;
-            exit(EXIT_FAILURE);
+            VSExit(EXIT_FAILURE);
         }
         SetPlayerLoc(PlayerLocation, true);
     }

@@ -910,6 +910,7 @@ void winsys_init(int *argc, char **argv, char const *window_title, char const *i
 
 void winsys_shutdown() {
     keep_running = false;
+    winsys_cleanup();
 }
 
 /*---------------------------------------------------------------------------*/
@@ -1161,7 +1162,8 @@ void winsys_process_events() {
         }
         SDL_Delay(1);
     }
-    winsys_cleanup();
+    cleanexit = true;
+    VSExit(0);
 }
 
 /*---------------------------------------------------------------------------*/
