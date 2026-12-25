@@ -16,6 +16,7 @@ packages/
 engine/.idea/
 .idea/
 .venv/
+.run/
 
 engine/src/version.h
 engine/setup/src/include/version.h
@@ -38,4 +39,5 @@ test_assets/vegastrike.config
 CMakeUserPresets.json
 vcpkg_installed/
 share/
+test-results
 script/vega-env.sh

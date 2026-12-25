@@ -67,9 +67,18 @@ void initMouseCursors() {
 }
 
 void freeMouseCursors() {
-    SDL_DestroyCursor(arrow_cursor);
-    SDL_DestroyCursor(over_arrow_cursor);
-    SDL_DestroyCursor(cross_hairs_cursor);
+    if (arrow_cursor != nullptr) {
+        SDL_DestroyCursor(arrow_cursor);
+        arrow_cursor = nullptr;
+    }
+    if (over_arrow_cursor != nullptr) {
+        SDL_DestroyCursor(over_arrow_cursor);
+        over_arrow_cursor = nullptr;
+    }
+    if (cross_hairs_cursor != nullptr) {
+        SDL_DestroyCursor(cross_hairs_cursor);
+        cross_hairs_cursor = nullptr;
+    }
 }
 
 void showCursor() {
@@ -157,4 +166,3 @@ std::pair<int, int> GetMousePosition() {
     return std::pair<int,int>(static_cast<int>(std::rint(x)),
                             static_cast<int>(std::rint(y)));
 }
-
