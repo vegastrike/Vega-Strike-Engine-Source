@@ -785,7 +785,7 @@ static bool SetupSDLVideoMode() {
             font_file.clear();
         }
     }
-    InitGui(window, &gl_context, configuration().graphics.font_point_dbl,
+    InitGui(window, &gl_context, configuration().graphics.font_point_flt,
             font_file.empty() ? nullptr : font_file.c_str());
 
     return true;
