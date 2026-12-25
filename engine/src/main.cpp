@@ -239,10 +239,8 @@ static void DoGameCleanup(const bool should_be_clean_exit) {
 
 // FIXME: Code should throw exception instead of calling winsys_exit            // Should it really? - stephengtuggy 2020-10-25
 void VSExit(int code) {
-    Music::CleanupMuzak();
-    VegaStrikeLogging::VegaStrikeLogger::instance().FlushLogsProgramExiting();
-    STATIC_VARS_DESTROYED = true;
-    AUDDestroy();
+    const bool should_be_clean_exit = code == 0;
+    cleanup(should_be_clean_exit);
     winsys_exit(code);
 }
 
@@ -454,13 +452,8 @@ int main(int argc, char *argv[]) {
     TheTopLevelUnit = new Unit(0);
     _Universe->Loop(bootstrap_first_loop);
 
-    cleanup();
-
-    delete _Universe;
-    CleanupUnitTables();
-    // Just to be sure -- stephengtuggy 2020-07-27
-    VegaStrikeLogging::VegaStrikeLogger::instance().FlushLogsProgramExiting();
-    return 0;
+    cleanexit = true;
+    VSExit(0);
 }
 
 void SetStarSystemLoading(bool value) {
