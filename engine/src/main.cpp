@@ -147,8 +147,17 @@ std::pair<std::string, std::string> ParseCommandLine(int argc, char **CmdLine);
  */
 int ReadCommandLineOptions(int argc, char **argv);
 
+void CloseRenderer() {
+    VS_LOG(info, "Shutting down renderer...");
+    Audio::SceneManager::getSingleton()->setRenderer(SharedPtr<Audio::Renderer>());
+}
+
 static Animation *splash_screen = nullptr;
 static bool bootstrap_my_star_system_loading = true;
+
+extern void InitUnitTables();
+extern void CleanupUnitTables();
+bool is_vista = false;
 
 static std::once_flag game_cleanup_flag;
 
@@ -158,6 +167,7 @@ static void DoGameCleanup(const bool should_be_clean_exit) {
         std::cout << "Thank you for playing!" << std::endl;
         VS_LOG(info, "Thank you for playing!");
     }
+    CloseRenderer();
     VegaStrikeLogging::VegaStrikeLogger::instance().FlushLogsProgramExiting();
     if (should_be_clean_exit && _Universe != nullptr) {
         _Universe->WriteSaveGame(true);
@@ -217,6 +227,12 @@ static void DoGameCleanup(const bool should_be_clean_exit) {
         delete forcefeedback;
         forcefeedback = nullptr;
     }
+
+    delete _Universe;
+    CleanupUnitTables();
+    // Just to be sure -- stephengtuggy 2020-07-27
+    VegaStrikeLogging::VegaStrikeLogger::instance().FlushLogsProgramExiting();
+
     winsys_shutdown();
 }
 
@@ -277,15 +293,6 @@ void InitScenes() {
 
     sm->setSceneActive("video", true);
 }
-
-void CloseRenderer() {
-    VS_LOG(info, "Shutting down renderer...");
-    Audio::SceneManager::getSingleton()->setRenderer(SharedPtr<Audio::Renderer>());
-}
-
-extern void InitUnitTables();
-extern void CleanupUnitTables();
-bool is_vista = false;
 
 // ReSharper disable once CppInconsistentNaming
 Unit *TheTopLevelUnit;
@@ -433,15 +440,8 @@ int main(int argc, char *argv[]) {
     TheTopLevelUnit = new Unit(0);
     _Universe->Loop(BootstrapFirstLoop);
 
-    CloseRenderer();
-
-    cleanup();
-
-    delete _Universe;
-    CleanupUnitTables();
-    // Just to be sure -- stephengtuggy 2020-07-27
-    VegaStrikeLogging::VegaStrikeLogger::instance().FlushLogsProgramExiting();
-    return 0;
+    cleanexit = true;
+    VSExit(0);
 }
 
 void SetStarSystemLoading(const bool value) {

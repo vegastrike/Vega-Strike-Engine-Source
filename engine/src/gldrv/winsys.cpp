@@ -1203,7 +1203,8 @@ void winsys_process_events() {
         }
         SDL_Delay(1);
     }
-    winsys_cleanup();
+    cleanexit = true;
+    VSExit(0);
 }
 
 /*---------------------------------------------------------------------------*/
