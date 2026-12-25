@@ -386,8 +386,8 @@ static bool TryCreatingWindowAndRenderer(const char *title, const int width, con
         return false;
     }
 
-    int x = SDL_WINDOWPOS_CENTERED_DISPLAY(display_ID);
-    int y = SDL_WINDOWPOS_CENTERED_DISPLAY(display_ID);
+    int x                 = SDL_WINDOWPOS_CENTERED_DISPLAY(display_ID);
+    int y                 = SDL_WINDOWPOS_CENTERED_DISPLAY(display_ID);
     operation_description = (boost::format("SDL_SetWindowPosition(..., %1%, %2%") % x % y).str();
     if (SDL_SetWindowPosition(*window, x, y)) {
         VS_LOG_SDL_SUCCESS(operation_description);
