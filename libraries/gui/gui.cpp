@@ -45,9 +45,9 @@ bool gui_initialized = false;
 SDL_Window* current_window = nullptr;
 ImFont* roboto_18_font;
 
-void InitGui() {
-    current_window = SDL_GL_GetCurrentWindow();
-    SDL_GLContext gl_context = SDL_GL_GetCurrentContext();
+void InitGui(SDL_Window *window, const SDL_GLContext *context) {
+    current_window = window;
+    SDL_GLContext gl_context = *context;
 
     assert(current_window);
 
@@ -105,10 +105,14 @@ void ImGui_ApplyPendingFontSize() {
 }
 
 void CleanupGui() {
-    // Cleanup
+    // InitGui() may never have run (e.g. the --help/--version early-exit paths),
+    // and the imgui backends dereference their backend data unconditionally on
+    // shutdown, so tearing down without a live context segfaults.
+    if (!gui_initialized) {
+        return;
+    }
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplSDL2_Shutdown();
     ImGui::DestroyContext();
     gui_initialized = false;
 }
-

@@ -1694,7 +1694,7 @@ bool Unit::Explode(bool drawit, float timeit) {
                 if (un) {
                     int upgradesfaction = FactionUtil::GetUpgradeFaction();
                     float rel = un->getRelation(this);
-                    if (!BaseInterface::CurrentBase) {
+                    if (!BaseInterface::CurrentBase()) {
                         static double lasttime = 0;
                         double newtime = getNewTime();
                         if (newtime - lasttime > configuration().audio.time_between_music_flt

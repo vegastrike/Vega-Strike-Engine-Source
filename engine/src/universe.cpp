@@ -866,7 +866,7 @@ void Universe::ToggleOptionsActive() {
     } else {
         // Back in the game: the cursor depends on whether we're flying (HUD active)
         // or not (docked/on a base). "Flying" = a cockpit with a player ship that is
-        // NOT docked. On a base (BaseInterface::CurrentBase or player->docked) we are
+        // NOT docked. On a base (BaseInterface::CurrentBase() or player->docked) we are
         // not flying, so use the arrow cursor. In flight: warp-mode mouse (relative,
         // recentered) hides the cursor, glide-mode mouse (absolute) shows the
         // crosshair aim point, and joystick/keyboard (mouse not enabled) hides.
@@ -875,7 +875,7 @@ void Universe::ToggleOptionsActive() {
         // whether we opened settings in flight or on a base.
         const Unit *player_ship = _Universe->AccessCockpit()
                 ? _Universe->AccessCockpit()->GetParent() : nullptr;
-        const bool flying = !BaseInterface::CurrentBase && player_ship
+        const bool flying = !BaseInterface::CurrentBase() && player_ship
                 && !(player_ship->docked & (Unit::DOCKED_INSIDE | Unit::DOCKED));
         if (!flying) {
             changeCursor(CursorType::arrow);

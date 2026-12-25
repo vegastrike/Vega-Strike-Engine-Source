@@ -233,7 +233,7 @@ int Music::SelectTracks(int layer) {
     const bool random = configuration().audio.shuffle_songs;
     const size_t maxrecent = configuration().audio.shuffle_songs_section.history_depth;
     std::string dj_script = configuration().audio.dj_script;
-    if ((BaseInterface::CurrentBase || loopsleft > 0) && lastlist < (int) playlist.size() && lastlist >= 0) {
+    if ((BaseInterface::CurrentBase() || loopsleft > 0) && lastlist < (int) playlist.size() && lastlist >= 0) {
         if (loopsleft > 0) {
             loopsleft--;
         }
@@ -698,8 +698,8 @@ void Music::CleanupMuzak() {
 
 void Music::MuzakCycle() {
     if (muzak) {
-        if (BaseInterface::CurrentBase != NULL) {
-            if (!BaseInterface::CurrentBase->isDJEnabled()) {
+        if (BaseInterface::CurrentBase() != NULL) {
+            if (!BaseInterface::CurrentBase()->isDJEnabled()) {
                 // Bail out... they don't want us running
                 return;
             }
@@ -816,4 +816,3 @@ void Music::SetLoops(int numloops, int layer) {
         }
     }
 }
-
