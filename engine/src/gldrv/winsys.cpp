@@ -102,7 +102,6 @@ static bool keep_running = true;
         VegaStrikeLogging::VegaStrikeLogger::instance().LogAndFlush(VegaStrikeLogging::vega_log_level::error,  \
                                                                     log_msg);                                  \
         SDL_ClearError();                                                                                      \
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "%s", log_msg.c_str());                                     \
     } while (false)
 #define VS_LOG_SDL_SUCCESS(operation)                                                                                  \
     do {                                                                                                               \
@@ -111,7 +110,6 @@ static bool keep_running = true;
                         .str();                                                                                        \
         VegaStrikeLogging::VegaStrikeLogger::instance().LogAndFlush(VegaStrikeLogging::vega_log_level::important_info, \
                                                                     log_msg);                                          \
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "%s", log_msg.c_str());                                              \
     } while (false)
 #define VS_LOG_SDL_INFO(message)                                                                                       \
     do {                                                                                                               \
@@ -119,7 +117,6 @@ static bool keep_running = true;
                 (boost::format("%1%:%2%: %3%: %4%") % __FILE__ % __LINE__ % __FUNCTION__ % (message)).str();           \
         VegaStrikeLogging::VegaStrikeLogger::instance().LogAndFlush(VegaStrikeLogging::vega_log_level::important_info, \
                                                                     log_msg);                                          \
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "%s", log_msg.c_str());                                              \
     } while (false)
 
 /*---------------------------------------------------------------------------*/
@@ -389,14 +386,20 @@ static bool TryCreatingWindowAndRenderer(const char *title, const int width, con
         return false;
     }
 
-    const int x           = SDL_WINDOWPOS_CENTERED_DISPLAY(display_ID);
-    const int y           = SDL_WINDOWPOS_CENTERED_DISPLAY(display_ID);
+    int x = SDL_WINDOWPOS_CENTERED_DISPLAY(display_ID);
+    int y = SDL_WINDOWPOS_CENTERED_DISPLAY(display_ID);
     operation_description = (boost::format("SDL_SetWindowPosition(..., %1%, %2%") % x % y).str();
     if (SDL_SetWindowPosition(*window, x, y)) {
         VS_LOG_SDL_SUCCESS(operation_description);
     } else {
         VS_LOG_SDL_ERROR(operation_description);
-        return false;
+        x = SDL_WINDOWPOS_UNDEFINED_DISPLAY(display_ID);
+        y = SDL_WINDOWPOS_UNDEFINED_DISPLAY(display_ID);
+        if (SDL_SetWindowPosition(*window, x, y)) {
+            VS_LOG_SDL_SUCCESS(operation_description);
+        } else {
+            return false;
+        }
     }
 
     return true;
@@ -837,9 +840,10 @@ void winsys_init(int *argc, char **argv, char const *window_title, char const *i
     std::atexit(winsys_cleanup);
 
 #ifdef NO_SDL_JOYSTICK
-    constexpr Uint32 sdl_flags = SDL_INIT_VIDEO;
+    constexpr Uint32 sdl_flags = SDL_INIT_VIDEO | SDL_INIT_AUDIO;
 #else
-    constexpr Uint32 sdl_flags = SDL_INIT_VIDEO | SDL_INIT_JOYSTICK;
+    // Automatically initializes joysticks as well
+    constexpr Uint32 sdl_flags = SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD;
 #endif
 
     gl_options.color_depth = configuration().graphics.color_depth;
