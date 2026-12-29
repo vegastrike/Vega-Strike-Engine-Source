@@ -446,7 +446,13 @@ static int LoadSound(ALuint buffer, bool looping, bool music) {
 using namespace VSFileSystem;
 
 bool AUDLoadSoundFile(const char *s, struct AUDSoundProperties *info, bool use_fileptr) {
-    VS_LOG(trace, (boost::format("Loading sound file %1%") % s));
+    if (s == nullptr || strcmp(s, "") == 0) {
+        VS_LOG(debug, (boost::format("No sound file name given")));
+        info->success = false;
+        return false;
+    }
+
+    VS_LOG(trace, (boost::format("Loading sound file '%1%'") % s));
 
     info->success = false;
 
