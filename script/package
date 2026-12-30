@@ -81,7 +81,7 @@ BIN_DIR="$ROOT_DIR/bin"
 echo "BIN_DIR: ${BIN_DIR}"
 PACKAGE_DIR="$ROOT_DIR/packages"
 if [ "$(uname | tr '[:upper:]' '[:lower:]')" == "darwin" ]; then
-  VS_EXECUTABLE="${BUILD_DIR}/vegastrike-engine.app/vegastrike-engine"
+  VS_EXECUTABLE="${BUILD_DIR}/vegastrike-engine.app/Contents/MacOS/vegastrike-engine"
 else
   VS_EXECUTABLE="${BUILD_DIR}/vegastrike-engine"
 fi
