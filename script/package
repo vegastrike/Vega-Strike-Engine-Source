@@ -42,7 +42,7 @@
 #
 
 echo "----------------------------"
-echo "--- package | 2026-12-20 ---"
+echo "--- package | 2026-12-30 ---"
 echo "----------------------------"
 
 #----------------------------------
@@ -80,7 +80,11 @@ echo "BUILD_DIR: ${BUILD_DIR}"
 BIN_DIR="$ROOT_DIR/bin"
 echo "BIN_DIR: ${BIN_DIR}"
 PACKAGE_DIR="$ROOT_DIR/packages"
-VS_EXECUTABLE="${BUILD_DIR}/vegastrike-engine"
+if [ "$(uname | tr '[:upper:]' '[:lower:]')" == "darwin" ]; then
+  VS_EXECUTABLE="${BUILD_DIR}/vegastrike-engine.app/vegastrike-engine"
+else
+  VS_EXECUTABLE="${BUILD_DIR}/vegastrike-engine"
+fi
 VS_MESH_EXECUTABLE="${BUILD_DIR}/vega-meshtool"
 DEPS_LOOKUP_FILE="${BUILD_DIR}/dependency.lookup"
 DEPS_FINALIZED="${BUILD_DIR}/dependency.list"
@@ -159,7 +163,7 @@ function copyDebFiles() {
     # Copy the Debian Package files
     for DEB_FILE in ${DEB_FILES}; do
       echo "Copying ${DEB_FILE} to ${PACKAGE_DIR}"
-      cp "${DEB_FILE}" "${PACKAGE_DIR}"
+      cp "${DEB_FILE}" "${PACKAGE_DIR}/"
     done
   else
     echo "No Debian Package files"
@@ -173,10 +177,23 @@ function copyRpmFiles() {
     # Copy the Red Hat RPM Package files
     for RPM_FILE in ${RPM_FILES}; do
       echo "Copying ${RPM_FILE} to ${PACKAGE_DIR}"
-      cp "${RPM_FILE}" "${PACKAGE_DIR}"
+      cp "${RPM_FILE}" "${PACKAGE_DIR}/"
     done
   else
     echo "No RPM Package files"
+  fi
+}
+
+function copyDmgFiles() {
+  local DMG_FILES
+  DMG_FILES=$(ls ./.*.dmg)
+  if [[ ${#DMG_FILES} ]]; then
+    for DMG_FILE in ${DMG_FILES}; do
+      echo "Copying ${DMG_FILE} to ${PACKAGE_DIR}"
+      cp "${DMG_FILE}" "${PACKAGE_DIR}/"
+    done
+  else
+    echo "No DMG Package files"
   fi
 }
 
@@ -187,7 +204,7 @@ function copyTarballs() {
     # Copy the Tarball Package files
     for TAR_FILE in ${TAR_FILES}; do
       echo "Copying ${TAR_FILE} to ${PACKAGE_DIR}"
-      cp "${TAR_FILE}" "${PACKAGE_DIR}"
+      cp "${TAR_FILE}" "${PACKAGE_DIR}/"
     done
   else
     echo "No Tarball Package files"
@@ -200,6 +217,7 @@ function copyFiles() {
 
   copyDebFiles
   copyRpmFiles
+  copyDmgFiles
   copyTarballs
 }
 
