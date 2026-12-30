@@ -26,12 +26,14 @@ jobs:
             python-version:  3.14
             is-release:      1
             install-nsis:    0
+            ARTIFACT_EXT:    exe
           - os:              windows-2025
             triplet:         x64-win10
             preset-name:     VS2026Win64-pie-enabled-RelWithDebInfo
             python-version:  3.14
             is-release:      1
             install-nsis:    1
+            ARTIFACT_EXT:    exe
 
     env:
       CMAKE_FIND_DEBUG_MODE: "OFF"
@@ -155,5 +157,6 @@ jobs:
         uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         if: github.ref_type == 'tag'
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          files: "packages/*.*"
+          token: "${{ secrets.GITHUB_TOKEN }}"
+          files: "packages/*.${{ matrix.ARTIFACT_EXT }}"
+          overwrite_files: false

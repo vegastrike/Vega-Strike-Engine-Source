@@ -29,10 +29,12 @@ jobs:
             build-type: RelWithDebInfo
             preset-name: macos-pie-enabled-RelWithDebInfo
             python-version: 3.14
+            ARTIFACT_EXT: dmg
           - os: macOS-26-intel
             build-type: RelWithDebInfo
             preset-name: macos-pie-enabled-RelWithDebInfo
             python-version: 3.14
+            ARTIFACT_EXT: dmg
 
     steps:
       - name: Setup Python
@@ -85,4 +87,5 @@ jobs:
         if: github.ref_type == 'tag'
         with:
           token: "${{ secrets.GITHUB_TOKEN }}"
-          files: "packages/*.*"
+          files: "packages/*.${{ matrix.ARTIFACT_EXT }}"
+          overwrite_files: false
