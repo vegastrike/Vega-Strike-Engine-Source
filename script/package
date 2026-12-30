@@ -163,7 +163,7 @@ function copyDebFiles() {
     # Copy the Debian Package files
     for DEB_FILE in ${DEB_FILES}; do
       echo "Copying ${DEB_FILE} to ${PACKAGE_DIR}"
-      cp "${DEB_FILE}" "${PACKAGE_DIR}"
+      cp "${DEB_FILE}" "${PACKAGE_DIR}/"
     done
   else
     echo "No Debian Package files"
@@ -177,7 +177,7 @@ function copyRpmFiles() {
     # Copy the Red Hat RPM Package files
     for RPM_FILE in ${RPM_FILES}; do
       echo "Copying ${RPM_FILE} to ${PACKAGE_DIR}"
-      cp "${RPM_FILE}" "${PACKAGE_DIR}"
+      cp "${RPM_FILE}" "${PACKAGE_DIR}/"
     done
   else
     echo "No RPM Package files"
@@ -204,7 +204,7 @@ function copyTarballs() {
     # Copy the Tarball Package files
     for TAR_FILE in ${TAR_FILES}; do
       echo "Copying ${TAR_FILE} to ${PACKAGE_DIR}"
-      cp "${TAR_FILE}" "${PACKAGE_DIR}"
+      cp "${TAR_FILE}" "${PACKAGE_DIR}/"
     done
   else
     echo "No Tarball Package files"
