@@ -184,6 +184,19 @@ function copyRpmFiles() {
   fi
 }
 
+function copyDmgFiles() {
+  local DMG_FILES
+  DMG_FILES=$(ls ./.*.dmg)
+  if [[ ${#DMG_FILES} ]]; then
+    for DMG_FILE in ${DMG_FILES}; do
+      echo "Copying ${DMG_FILE} to ${PACKAGE_DIR}"
+      cp "${DMG_FILE}" "${PACKAGE_DIR}/"
+    done
+  else
+    echo "No DMG Package files"
+  fi
+}
+
 function copyTarballs() {
   local TAR_FILES
   TAR_FILES=$(ls ./*.tar.*)
@@ -204,6 +217,7 @@ function copyFiles() {
 
   copyDebFiles
   copyRpmFiles
+  copyDmgFiles
   copyTarballs
 }
 
