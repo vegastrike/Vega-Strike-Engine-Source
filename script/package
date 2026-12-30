@@ -42,7 +42,7 @@
 #
 
 echo "----------------------------"
-echo "--- package | 2026-12-20 ---"
+echo "--- package | 2026-12-30 ---"
 echo "----------------------------"
 
 #----------------------------------
@@ -80,7 +80,11 @@ echo "BUILD_DIR: ${BUILD_DIR}"
 BIN_DIR="$ROOT_DIR/bin"
 echo "BIN_DIR: ${BIN_DIR}"
 PACKAGE_DIR="$ROOT_DIR/packages"
-VS_EXECUTABLE="${BUILD_DIR}/vegastrike-engine"
+if [ "$(uname | tr '[:upper:]' '[:lower:]')" == "darwin" ]; then
+  VS_EXECUTABLE="${BUILD_DIR}/vegastrike-engine.app/vegastrike-engine"
+else
+  VS_EXECUTABLE="${BUILD_DIR}/vegastrike-engine"
+fi
 VS_MESH_EXECUTABLE="${BUILD_DIR}/vega-meshtool"
 DEPS_LOOKUP_FILE="${BUILD_DIR}/dependency.lookup"
 DEPS_FINALIZED="${BUILD_DIR}/dependency.list"
