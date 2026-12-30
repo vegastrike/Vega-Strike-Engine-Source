@@ -1,0 +1,91 @@
+name: macOS-MacPorts-Release
+permissions:
+  contents: write
+  pull-requests: read
+
+on:
+  release:
+    types:
+      - created
+      - edited
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build
+    runs-on: ${{ matrix.os }}
+
+    defaults:
+      run:
+        shell: bash
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macOS-15-intel
+            build-type: RelWithDebInfo
+            preset-name: macOS-MacPorts-pie-enabled-RelWithDebInfo
+            python-version: 3.14
+          - os: macOS-26-intel
+            build-type: RelWithDebInfo
+            preset-name: macOS-MacPorts-pie-enabled-RelWithDebInfo
+            python-version: 3.14
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          submodules: false
+      - uses: melusina-org/setup-macports@66fd4bdb47d9eb8033b1f2634479d1cc8c556b7f # v1.1.8
+        id: 'macports'
+        with:
+          parameters: '.github/parameters/setup-macports.yaml'
+      - run: |
+          ln -sfn "$MacPorts_PREFIX_PATH/include/GL" "$MacPorts_PREFIX_PATH/include/OpenGL"
+          ln -sfn "$MacPorts_PREFIX_PATH/include/GL" "$MacPorts_PREFIX_PATH/include/GLUT"
+        env:
+          MacPorts_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
+
+      - name: Extract tag name
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: echo "TAG_NAME=${GITHUB_REF#refs/tags/}" >> "$GITHUB_ENV"
+      - name: Extract short SHA
+        run: echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+      - name: Test tag name and short SHA
+        run: |
+          echo "${TAG_NAME}"
+          echo "${SHORT_SHA}"
+
+      - name: Build the code
+        run: script/build --preset-name="${{ matrix.preset-name }}" --build-type="${{ matrix.build-type }}"
+        env:
+          MacPorts_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
+          PYTHONHOME: ""
+          PYTHONPATH: ""
+          IS_RELEASE: 1
+          INSTALL_GTEST: 0
+          USE_GTEST: 0
+        working-directory: "${{ github.workspace }}"
+
+      - name: Package the installers
+        run: script/package --preset-name="${{ matrix.preset-name }}" --build-type="${{ matrix.build-type }}"
+        env:
+          MacPorts_PREFIX_PATH: "${{ steps.macports.outputs.prefix }}"
+          PYTHONHOME: ""
+          PYTHONPATH: ""
+          IS_RELEASE: 1
+          INSTALL_GTEST: 0
+          USE_GTEST: 0
+        working-directory: "${{ github.workspace }}"
+
+      - name: Upload the artifacts
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
+        if: github.ref_type == 'tag'
+        with:
+          token: "${{ secrets.GITHUB_TOKEN }}"
+          files: "packages/*.*"

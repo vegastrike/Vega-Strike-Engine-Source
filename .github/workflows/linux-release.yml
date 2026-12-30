@@ -13,7 +13,6 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-26.04
-    continue-on-error: true
 
     defaults:
       run:
@@ -92,11 +91,12 @@ jobs:
           fetch-depth: 2
           submodules: false
 
-      - name: Extract tag name and short SHA
+      - name: Extract tag name
+        if: github.ref_type == 'tag'
         shell: bash
-        run: |
-          echo "TAG_NAME=$(echo ${GITHUB_REF#refs/tags/} | sed 's/\//_/g')" >> $GITHUB_ENV
-          echo "SHORT_SHA=`git rev-parse --short HEAD`" >> $GITHUB_ENV
+        run: echo "TAG_NAME=${GITHUB_REF#refs/tags/}" >> "$GITHUB_ENV"
+      - name: Extract short SHA
+        run: echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
       - name: Test tag name and short SHA
         run: |
           echo "${TAG_NAME}"
@@ -110,8 +110,8 @@ jobs:
           IS_RELEASE: 1
         run: script/cibuild --preset-name="${{ matrix.preset-name }}" --build-type="${{ matrix.build-type }}"
       - name: Upload the artifacts
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
-        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
+        if: github.ref_type == 'tag'
         with:
           token: "${{ secrets.GITHUB_TOKEN }}"
           files: "packages/*.${{ matrix.ARTIFACT_EXT }}"
