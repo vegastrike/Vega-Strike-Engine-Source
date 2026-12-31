@@ -25,8 +25,8 @@
  * along with Vega Strike.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef VEGA_STRIKE_VEGA_RANDOM_H
-#define VEGA_STRIKE_VEGA_RANDOM_H
+#ifndef VEGA_STRIKE_ROOT_GENERIC_VEGA_RANDOM_H
+#define VEGA_STRIKE_ROOT_GENERIC_VEGA_RANDOM_H
 
 #include <random>
 #include <cstdint>
@@ -238,7 +238,7 @@ public:
 
     /// generates a random float between min and max, inclusive
     float RandomFloatInRange(const float min, const float max) {
-        return UniformInclusive(min, max);
+        return static_cast<float>(UniformInclusive(min, max));
     }
 
     /// generates a random float between 0.0F and max, inclusive
@@ -253,4 +253,4 @@ public:
     }
 };
 
-#endif //VEGA_STRIKE_VEGA_RANDOM_H
+#endif //VEGA_STRIKE_ROOT_GENERIC_VEGA_RANDOM_H
