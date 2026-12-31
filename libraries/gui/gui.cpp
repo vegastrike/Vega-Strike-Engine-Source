@@ -131,7 +131,12 @@ void ImGui_ApplyPendingFontSize() {
 }
 
 void CleanupGui() {
-    // Cleanup
+    // InitGui() may never have run (e.g. the --help/--version early-exit paths),
+    // and the imgui backends dereference their backend data unconditionally on
+    // shutdown, so tearing down without a live context segfaults.
+    if (!gui_initialized) {
+        return;
+    }
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplSDL3_Shutdown();
     ImGui::DestroyContext();
