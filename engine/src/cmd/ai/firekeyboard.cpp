@@ -1735,10 +1735,9 @@ void FireKeyboard::Execute() {
         refresh_target = true;
     }
 
-    float f_result = f().shieldpowerstate;
-    if (f_result != 1) {
-        parent->shield.AdjustPower(f_result);
-    }
+    // Previously only set shield level if power state wasn't 1.0.
+    // Now pass full power too, or a lowered shield cannot be raised again.
+    parent->shield.AdjustPower(f().shieldpowerstate);
     if (f().firekey == PRESS || f().jfirekey == PRESS || j().firekey == DOWN || j().jfirekey == DOWN) {
         if (!_Universe->AccessCockpit()->CanDrawNavSystem()) {
             const bool allow_special_with_weapons = configuration().physics.allow_special_and_normal_gun_combo;
