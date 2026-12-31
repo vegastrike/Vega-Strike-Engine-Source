@@ -72,6 +72,7 @@ Vega Strike Engine 0.10.x and 0.11.x (master)
 - **Unit Enhancements & Updates**:
   - Adds `Unit.Derelict()` method to configure derelict hulls directly from scripts.
   - Restores `Unit.PercentOperational(content, category, countHullAndArmorAsFull)` in 0.11.x.
+  - Adds `Unit.GetDamagedComponents()`, `Unit.ComponentRepairQuote(name, base)` and `Unit.ServiceComponent(name)` in 0.11.x, so scripts can list, price and repair a ship's own components, including those that are part of the ship rather than items it carries, as the base computer's Basic Repair does. (Scripts had no way to do this since `Unit.RepairUpgrade()` and `Unit.RepairCost()`, which did nothing, were removed in 0.11.x.)
   - Removes deprecated `Unit.GetMoment()` in 0.11.x in favor of dynamic ship mass inertia calculations.
 - **Briefing Module Registration**:
   - Registers the built-in `Briefing` module in Python initialization table, providing cinematic script controls:

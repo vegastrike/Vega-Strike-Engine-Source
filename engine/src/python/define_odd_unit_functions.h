@@ -49,6 +49,9 @@ void DefineOddUnitFunctions(boost::python::class_builder<UnitWrapper> &Class) {
     PYTHON_DEFINE_METHOD(Class, &UnitWrapper::GetJumpStatus, "GetJumpStatus");
     PYTHON_DEFINE_METHOD(Class, &UnitWrapper::ApplyDamage, "ApplyDamage");
     PYTHON_DEFINE_METHOD(Class, &UnitWrapper::GetMountInfo, "GetMountInfo");
+    PYTHON_DEFINE_METHOD(Class, &UnitWrapper::GetDamagedComponents, "GetDamagedComponents");
+    PYTHON_DEFINE_METHOD(Class, &UnitWrapper::ComponentRepairQuote, "ComponentRepairQuote");
+    PYTHON_DEFINE_METHOD(Class, &UnitWrapper::ServiceComponent, "ServiceComponent");
 
     PYTHON_DEFINE_METHOD(Class, &UnitWrapper::FShieldData, "FShieldData");
     PYTHON_DEFINE_METHOD(Class, &UnitWrapper::BShieldData, "BShieldData");
