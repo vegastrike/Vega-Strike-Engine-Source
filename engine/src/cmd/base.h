@@ -46,46 +46,49 @@
 void RunPython(const char *filnam);
 
 class BaseInterface {
-    int curlinkindex;
-    int lastmouseindex;    //Last link index to be under the mouse
-    MousePointerStyle mousePointerStyle;
-    bool enabledj;
-    bool terminate_scheduled;
-    bool midloop;
-    TextPlane curtext;
+    int index_of_link_mouse_currently_over_;
+    int index_of_link_mouse_over_last_;
+    MousePointerStyle mouse_pointer_style_{MOUSE_POINTER_NORMAL};
+    bool enable_dj_;
+    bool terminate_scheduled_;
+    bool mid_loop_;
+    TextPlane cur_text_;
 public:
     class Room {
     public:
         class Link {
         public:
             enum {
-                ClickEvent = (1 << 0),
-                DownEvent = (1 << 1),
-                UpEvent = (1 << 2),
-                MoveEvent = (1 << 3),
-                EnterEvent = (1 << 4),
-                LeaveEvent = (1 << 5)
+                ClickEvent = (1U << 0U),
+                DownEvent  = (1U << 1U),
+                UpEvent    = (1U << 2U),
+                MoveEvent  = (1U << 3U),
+                EnterEvent = (1U << 4U),
+                LeaveEvent = (1U << 5U),
             };
 
-            std::string pythonfile;
-            float x, y, wid, hei, alpha;
-            std::string text;
+            std::string       pythonfile;
+            float             x{0};
+            float             y{0};
+            float             wid{0};
+            float             hei{0};
+            float             alpha{1.0F};
+            std::string       text;
             const std::string index;
-            unsigned int eventMask;
-            int clickbtn;
+            unsigned int      eventMask{ClickEvent};
+            int               clickbtn{-1};
 
             virtual void Click(::BaseInterface *base, float x, float y, int button, int state);
-            virtual void MouseMove(::BaseInterface *base, float x, float y, int buttonmask);
-            virtual void MouseEnter(::BaseInterface *base, float x, float y, int buttonmask);
-            virtual void MouseLeave(::BaseInterface *base, float x, float y, int buttonmask);
+            virtual void MouseMove(::BaseInterface *base, float x, float y, int button_mask);
+            virtual void MouseEnter(::BaseInterface *base, float x, float y, int button_mask);
+            virtual void MouseLeave(::BaseInterface *base, float x, float y, int button_mask);
 
             void setEventMask(unsigned int mask) {
                 eventMask = mask;
             }
 
             explicit Link(const std::string &ind, const std::string &pfile)
-                : pythonfile(pfile), x{0}, y{0}, wid{0}, hei{0}, alpha(1.0f), index(ind), eventMask(ClickEvent),
-                  clickbtn(-1) {
+                : pythonfile(pfile), index(ind) {
             }
 
             virtual ~Link() {
@@ -98,14 +101,13 @@ public:
         };
         class Goto : public Link {
         public:
-            int index;
+            int index{0};
 
             void Click(::BaseInterface *base, float x, float y, int button, int state) override;
 
-            ~Goto() override {
-            }
+            ~Goto() override = default;
 
-            explicit Goto(const std::string &ind, const std::string &pythonfile) : Link(ind, pythonfile), index{0} {
+            explicit Goto(const std::string &ind, const std::string &pythonfile) : Link(ind, pythonfile) {
             }
 
 #ifdef BASE_MAKER
@@ -118,8 +120,7 @@ public:
 
             void Click(::BaseInterface *base, float x, float y, int button, int state) override;
 
-            ~Comp() override {
-            }
+            ~Comp() override = default;
 
             explicit Comp(const std::string &ind, const std::string &pythonfile) : Link(ind, pythonfile) {
             }
@@ -132,8 +133,7 @@ public:
         public:
             void Click(::BaseInterface *base, float x, float y, int button, int state) override;
 
-            ~Launch() override {
-            }
+            ~Launch() override = default;
 
             explicit Launch(const std::string &ind, const std::string &pythonfile) : Link(ind, pythonfile) {
             }
@@ -146,8 +146,7 @@ public:
         public:
             void Click(::BaseInterface *base, float x, float y, int button, int state) override;
 
-            ~Eject() override {
-            }
+            ~Eject() override = default;
 
             explicit Eject(const std::string &ind, const std::string &pythonfile) : Link(ind, pythonfile) {
             }
@@ -193,8 +192,7 @@ public:
             virtual void EndXML( FILE *fp );
 #endif
 
-            virtual ~BaseObj() {
-            }
+            virtual ~BaseObj() = default;
 
             explicit BaseObj(const std::string &ind) : index(ind) {
             }
@@ -202,7 +200,7 @@ public:
         class BasePython : public BaseObj {
         public:
             std::string pythonfile;
-            float timeleft;
+            float timeleft{0.0F};
             float maxtime;
 
             void Draw(::BaseInterface *base) override;
@@ -210,11 +208,10 @@ public:
             void EndXML( FILE *fp ) override;
 #endif
 
-            ~BasePython() override {
-            }
+            ~BasePython() override = default;
 
             BasePython(const std::string &ind, const std::string &python, float time)
-                    : BaseObj(ind), pythonfile(python), timeleft(0), maxtime(time) {
+                    : BaseObj(ind), pythonfile(python), maxtime(time) {
             }
 
             virtual void Relink(const std::string &python);
@@ -228,8 +225,7 @@ public:
             void EndXML( FILE *fp ) override;
 #endif
 
-            ~BaseText() override {
-            }
+            ~BaseText() override = default;
 
             BaseText(const std::string &texts,
                     float posx,
@@ -242,7 +238,8 @@ public:
                     const std::string &ind) : BaseObj(ind), text(forecol, backcol) {
                 text.SetPos(posx, posy);
                 text.SetSize(wid, hei);
-                float cx = 0, cy = 0;
+                float cx = 0;
+                float cy = 0;
                 text.GetCharSize(cx, cy);
                 cx *= charsizemult;
                 cy *= charsizemult;
@@ -329,12 +326,11 @@ public:
         class BaseVSMovie : public BaseVSSprite {
             std::string callback;
             bool playing;
-            bool hidePointer;
-            double hidePointerTime;
+            bool hidePointer{};
+            double hidePointerTime{};
 
         public:
-            ~BaseVSMovie() override {
-            }
+            ~BaseVSMovie() override = default;
 
             BaseVSMovie(const std::string &moviefile, const std::string &ind);
             void SetMovie(const std::string &moviefile);
@@ -365,10 +361,9 @@ public:
             void Draw(::BaseInterface *base) override;
 //Talk * caller;
             unsigned int curchar;
-            float curtime;
+            double curtime;
 
-            ~BaseTalk() override {
-            }
+            ~BaseTalk() override = default;
 
             std::string message;
             BaseTalk(const std::string &msg, const std::string &ind, bool only_one_talk);
@@ -391,9 +386,9 @@ public:
     };
     friend class Room;
     friend class Room::BaseTalk;
-    int curroom;
-    std::vector<Room *> rooms;
-    TextPlane othtext;
+    int cur_room_;
+    std::vector<Room *> rooms_;
+    TextPlane other_text_;
     static BaseInterface *CurrentBase;
     bool CallComp;
     UnitContainer caller;
@@ -423,7 +418,7 @@ public:
     void setDJEnabled(bool enabled);
 
     bool isDJEnabled() const {
-        return enabledj;
+        return enable_dj_;
     }
 };
 

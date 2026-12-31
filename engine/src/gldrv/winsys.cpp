@@ -328,7 +328,6 @@ bool get_sdl_display_name_by_number(int screen_number, std::string& screen_name,
                 % __FUNCTION__ % (operation) % SDL_GetError()).str();                                                       \
         VegaStrikeLogging::VegaStrikeLogger::instance().LogAndFlush(VegaStrikeLogging::vega_log_level::error, log_msg);     \
         SDL_ClearError();                                                                                                   \
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "%s", log_msg.c_str());                                                  \
     } while (false)
 #define VS_LOG_SDL_SUCCESS(operation)                                                                                       \
     do {                                                                                                                    \
@@ -336,7 +335,6 @@ bool get_sdl_display_name_by_number(int screen_number, std::string& screen_name,
                 % (operation)).str();                                                                                       \
         VegaStrikeLogging::VegaStrikeLogger::instance().LogAndFlush(VegaStrikeLogging::vega_log_level::important_info,      \
                 log_msg);                                                                                                   \
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "%s", log_msg.c_str());                                                   \
     } while (false)
 #define VS_LOG_SDL_INFO(message)                                                                                            \
     do {                                                                                                                    \
@@ -344,7 +342,6 @@ bool get_sdl_display_name_by_number(int screen_number, std::string& screen_name,
                 % (message)).str();                                                                                         \
         VegaStrikeLogging::VegaStrikeLogger::instance().LogAndFlush(VegaStrikeLogging::vega_log_level::important_info,      \
                 log_msg);                                                                                                   \
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "%s", log_msg.c_str());                                                   \
     } while (false)
 
 static bool try_creating_window_and_renderer(const char *title, const int width, const int height,
@@ -389,16 +386,17 @@ static bool get_screen_measurements() {
     usable_logical_window_size.w = 0;
     usable_logical_window_size.h = 0;
 
-    std::string screen_name = "";
-    SDL_DisplayID instance_ID;
-    SDL_DisplayMode mode_for_ID;
+    std::string screen_name;
+    SDL_DisplayID display_id;
     int configured_width = configuration().graphics.resolution_x;
     int configured_height = configuration().graphics.resolution_y;
     int screen_number = configuration().graphics.screen;
     bool full_screen = configuration().graphics.full_screen;
 
-    std::string operation_description = (boost::format("get_sdl_display_name_by_number(%1%, screen_name, instance_ID)") % screen_number).str();
-    if (get_sdl_display_name_by_number(screen_number, screen_name, instance_ID)) {
+    std::string operation_description = (boost::format(
+        "get_sdl_display_name_by_number(%1%, screen_name, instance_ID)")
+            % screen_number).str();
+    if (get_sdl_display_name_by_number(screen_number, screen_name, display_id)) {
         VS_LOG_SDL_SUCCESS(operation_description);
     } else {
         VS_LOG_SDL_ERROR(operation_description);
@@ -407,50 +405,64 @@ static bool get_screen_measurements() {
 
     {
         VS_LOG_SDL_INFO(
-            (boost::format("configured width: %1%; configured height: %2%; full screen configured: %3%") %
+                (boost::format("configured width: %1%; configured height: %2%; full screen configured: %3%") %
                 configured_width % configured_height % full_screen).str());
     }
 
-    operation_description = (boost::format("SDL_GetDisplayBounds(%1%, &total_display_bounds)") % instance_ID).str();
-    if (SDL_GetDisplayBounds(instance_ID, &total_display_bounds)) {
+    operation_description = (boost::format("SDL_GetDisplayBounds(%1%, &total_display_bounds)") % display_id).str();
+    if (SDL_GetDisplayBounds(display_id, &total_display_bounds)) {
         VS_LOG_SDL_SUCCESS(operation_description);
-        VS_LOG_SDL_INFO((boost::format("total display bounds: x=%1%, y=%2%, w=%3%, h=%4%") % total_display_bounds.x % total_display_bounds.y % total_display_bounds.w % total_display_bounds.h).str());
+        VS_LOG_SDL_INFO((boost::format("total display bounds: x=%1%, y=%2%, w=%3%, h=%4%")
+                % total_display_bounds.x % total_display_bounds.y % total_display_bounds.w % total_display_bounds.h)
+                .str());
     } else {
         VS_LOG_SDL_ERROR(operation_description);
         return false;
     }
 
-    operation_description = (boost::format("SDL_GetDisplayUsableBounds(%1%, &usable_display_bounds)") % instance_ID).str();
-    if (SDL_GetDisplayUsableBounds(instance_ID, &usable_display_bounds)) {
+    operation_description =
+            (boost::format("SDL_GetDisplayUsableBounds(%1%, &usable_display_bounds)") % display_id).str();
+    if (SDL_GetDisplayUsableBounds(display_id, &usable_display_bounds)) {
         VS_LOG_SDL_SUCCESS(operation_description);
-        VS_LOG_SDL_INFO((boost::format("usable display bounds: x=%1%, y=%2%, w=%3%, h=%4%") % usable_display_bounds.x % usable_display_bounds.y % usable_display_bounds.w % usable_display_bounds.h).str());
+        VS_LOG_SDL_INFO((boost::format("usable display bounds: x=%1%, y=%2%, w=%3%, h=%4%")
+                % usable_display_bounds.x % usable_display_bounds.y % usable_display_bounds.w % usable_display_bounds.h)
+                .str());
     } else {
         VS_LOG_SDL_ERROR(operation_description);
         return false;
     }
 
-    operation_description = (boost::format("SDL_GetWindowSizeInPixels(%1%, &total_window_size_in_pixels.w, &total_window_size_in_pixels.h)") % window).str();
+    operation_description = (boost::format(
+        "SDL_GetWindowSizeInPixels(%1%, &total_window_size_in_pixels.w, &total_window_size_in_pixels.h)")
+            % window).str();
     if (SDL_GetWindowSizeInPixels(window, &total_window_size_in_pixels.w, &total_window_size_in_pixels.h)) {
         VS_LOG_SDL_SUCCESS(operation_description);
-        VS_LOG_SDL_INFO((boost::format("window size in pixels: w=%1%, h=%2%") % total_window_size_in_pixels.w % total_window_size_in_pixels.h).str());
+        VS_LOG_SDL_INFO((boost::format("window size in pixels: w=%1%, h=%2%")
+                % total_window_size_in_pixels.w % total_window_size_in_pixels.h).str());
     } else {
         VS_LOG_SDL_ERROR(operation_description);
         return false;
     }
 
-    operation_description = (boost::format("SDL_GetWindowSize(%1%, &total_logical_window_size.w, &total_logical_window_size.h)") % window).str();
+    operation_description =
+            (boost::format("SDL_GetWindowSize(%1%, &total_logical_window_size.w, &total_logical_window_size.h)")
+            % window).str();
     if (SDL_GetWindowSize(window, &total_logical_window_size.w, &total_logical_window_size.h)) {
         VS_LOG_SDL_SUCCESS(operation_description);
-        VS_LOG_SDL_INFO((boost::format("total logical window size: w=%1%, h=%2%") % total_logical_window_size.w % total_logical_window_size.h).str());
+        VS_LOG_SDL_INFO((boost::format("total logical window size: w=%1%, h=%2%")
+                % total_logical_window_size.w % total_logical_window_size.h).str());
     } else {
         VS_LOG_SDL_ERROR(operation_description);
         return false;
     }
 
-    operation_description = (boost::format("SDL_GetRenderOutputSize(%1%, &usable_window_size_in_pixels.w, &usable_window_size_in_pixels.h)") % renderer).str();
+    operation_description = (boost::format(
+            "SDL_GetRenderOutputSize(%1%, &usable_window_size_in_pixels.w, &usable_window_size_in_pixels.h)")
+            % renderer).str();
     if (SDL_GetRenderOutputSize(renderer, &usable_window_size_in_pixels.w, &usable_window_size_in_pixels.h)) {
         VS_LOG_SDL_SUCCESS(operation_description);
-        VS_LOG_SDL_INFO((boost::format("usable window size in pixels: w=%1%, h=%2%") % usable_window_size_in_pixels.w % usable_window_size_in_pixels.h).str());
+        VS_LOG_SDL_INFO((boost::format("usable window size in pixels: w=%1%, h=%2%")
+                % usable_window_size_in_pixels.w % usable_window_size_in_pixels.h).str());
         native_resolution_x = usable_window_size_in_pixels.w;
         native_resolution_y = usable_window_size_in_pixels.h;
     } else {
@@ -458,18 +470,94 @@ static bool get_screen_measurements() {
         return false;
     }
 
-    operation_description = (boost::format("SDL_GetCurrentRenderOutputSize(%1%, &usable_logical_window_size.w, &usable_logical_window_size.h)") % renderer).str();
+    operation_description = (boost::format(
+            "SDL_GetCurrentRenderOutputSize(%1%, &usable_logical_window_size.w, &usable_logical_window_size.h)")
+            % renderer).str();
     if (SDL_GetCurrentRenderOutputSize(renderer, &usable_logical_window_size.w, &usable_logical_window_size.h)) {
         VS_LOG_SDL_SUCCESS(operation_description);
-        VS_LOG_SDL_INFO((boost::format("usable logical window size: w=%1%, h=%2%") % usable_logical_window_size.w % usable_logical_window_size.h).str());
-        (configuration()).graphics.resolution_x = usable_logical_window_size.w;
-        (configuration()).graphics.resolution_y = usable_logical_window_size.h;
+        VS_LOG_SDL_INFO((boost::format("usable logical window size: w=%1%, h=%2%")
+                % usable_logical_window_size.w % usable_logical_window_size.h).str());
+        configuration().graphics.resolution_x = usable_logical_window_size.w;
+        configuration().graphics.resolution_y = usable_logical_window_size.h;
     } else {
         VS_LOG_SDL_ERROR(operation_description);
         return false;
     }
 
     return true;
+}
+
+static void find_fullscreen_display_mode(SDL_DisplayID instance_ID, SDL_Rect &display_bounds,
+                                         SDL_DisplayMode *mode_for_ID) {
+    int               num_modes = 0;
+    SDL_DisplayMode * const*modes     = SDL_GetFullscreenDisplayModes(instance_ID, &num_modes);
+    if (modes != nullptr) {
+        for (int i = 0; i < num_modes; ++i) {
+            SDL_DisplayMode const mode = *modes[i];
+            if ((mode.w == display_bounds.w) && (mode.h == display_bounds.h)) {
+                *mode_for_ID = mode;
+                return;
+            }
+        }
+    }
+    // The requested resolution isn't an available fullscreen mode. Fall
+    // back to the native/desktop mode rather than aborting, so a stale or
+    // unsupported resolution doesn't prevent the game from starting in
+    // fullscreen. The settings UI only offers detected modes, so this only
+    // trips on a bad/legacy configured resolution.
+    VS_LOG_AND_FLUSH(serious_warning, (boost::format("Requested fullscreen resolution %1%x%2% not available; "
+                                                     "falling back to the native/desktop mode") %
+                                       display_bounds.w % display_bounds.h));
+    const SDL_DisplayMode *desktop_mode = SDL_GetDesktopDisplayMode(instance_ID);
+    if (desktop_mode != nullptr) {
+        *mode_for_ID = *desktop_mode;
+        display_bounds.w = desktop_mode->w;
+        display_bounds.h = desktop_mode->h;
+        return;
+    }
+    VS_LOG_FLUSH_EXIT(fatal, "Could not get desktop display mode", 1);
+}
+
+static void SetColorDepthEtc() {
+    int const bpp = gl_options.color_depth;
+
+    int rs;
+    int gs;
+    int bs;
+    rs = gs = bs = (bpp == 16) ? 5 : 8;
+    if (configuration().graphics.rgb_pixel_format == "undefined") {
+        configuration().graphics.rgb_pixel_format = ((bpp == 16) ? "555" : "888");
+    }
+    if ((configuration().graphics.rgb_pixel_format.length() == 3) &&
+        isdigit(configuration().graphics.rgb_pixel_format[0]) &&
+        isdigit(configuration().graphics.rgb_pixel_format[1]) &&
+        isdigit(configuration().graphics.rgb_pixel_format[2])) {
+        rs = configuration().graphics.rgb_pixel_format[0] - '0';
+        gs = configuration().graphics.rgb_pixel_format[1] - '0';
+        bs = configuration().graphics.rgb_pixel_format[2] - '0';
+    }
+    int otherbpp;
+    int otherattributes;
+    if (bpp == 16) {
+        otherattributes = 8;
+        otherbpp        = 32;
+        SDL_GL_SetAttribute(SDL_GL_RED_SIZE, rs);
+        SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, gs);
+        SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, bs);
+        SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, configuration().graphics.z_pixel_format);
+        SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+    } else {
+        otherattributes = 5;
+        otherbpp        = 16;
+        SDL_GL_SetAttribute(SDL_GL_RED_SIZE, rs);
+        SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, gs);
+        SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, bs);
+        SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, configuration().graphics.z_pixel_format);
+        SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+    }
+    if (configuration().graphics.gl_accelerated_visual) {
+        SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
+    }
 }
 
 /*---------------------------------------------------------------------------*/
@@ -481,99 +569,35 @@ static bool get_screen_measurements() {
 static bool setup_sdl_video_mode() {
     int screen_number = 0;
     Uint32 video_flags = 0;
-    int bpp = 0;
     SDL_Rect display_bounds;
-    std::string screen_name = "";
+    std::string screen_name{};
     SDL_DisplayID instance_ID;
-    SDL_DisplayMode* mode_for_ID = static_cast<SDL_DisplayMode*>(std::calloc(sizeof(SDL_DisplayMode), 1));
-    if (mode_for_ID == nullptr) {
-        VS_LOG_FLUSH_EXIT(fatal, (boost::format("%1%:%2%: Memory allocation error") % __FILE__ % __LINE__), 1);
-    }
+    SDL_DisplayMode mode_for_ID{};
 
-    bpp = gl_options.color_depth;
+    SetColorDepthEtc();
 
-    int rs, gs, bs;
-    rs = gs = bs = (bpp == 16) ? 5 : 8;
-    if (configuration().graphics.rgb_pixel_format == "undefined") {
-        (configuration()).graphics.rgb_pixel_format = ((bpp == 16) ? "555" : "888");
-    }
-    if ((configuration().graphics.rgb_pixel_format.length() == 3) && isdigit(configuration().graphics.rgb_pixel_format[0])
-            && isdigit(configuration().graphics.rgb_pixel_format[1]) && isdigit(configuration().graphics.rgb_pixel_format[2])) {
-        rs = configuration().graphics.rgb_pixel_format[0] - '0';
-        gs = configuration().graphics.rgb_pixel_format[1] - '0';
-        bs = configuration().graphics.rgb_pixel_format[2] - '0';
-    }
-    int otherbpp;
-    int otherattributes;
-    if (bpp == 16) {
-        otherattributes = 8;
-        otherbpp = 32;
-        SDL_GL_SetAttribute(SDL_GL_RED_SIZE, rs);
-        SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, gs);
-        SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, bs);
-        SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, configuration().graphics.z_pixel_format);
-        SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    } else {
-        otherattributes = 5;
-        otherbpp = 16;
-        SDL_GL_SetAttribute(SDL_GL_RED_SIZE, rs);
-        SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, gs);
-        SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, bs);
-        SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, configuration().graphics.z_pixel_format);
-        SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    }
-    if (configuration().graphics.gl_accelerated_visual) {
-        SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
-    }
     int width = configuration().graphics.resolution_x;
     int height = configuration().graphics.resolution_y;
     screen_number = configuration().graphics.screen;
-    bool full_screen = configuration().graphics.full_screen;
+    bool const full_screen = configuration().graphics.full_screen;
 
     bool result = get_sdl_display_name_by_number(screen_number, screen_name, instance_ID);
+    if (!result) {
+        VS_LOG_FLUSH_EXIT(fatal, (boost::format("Could not get display name by number %1%") % screen_number), 1);
+    }
 
     // width and height are from the config file. We check if this resolution
     // is supported in full screen mode.
     if (full_screen) {
         video_flags |= SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN | SDL_WINDOW_HIDDEN;
-        int num_modes = 0;
-        bool found = false;
-        SDL_DisplayMode** modes = SDL_GetFullscreenDisplayModes(instance_ID, &num_modes);
-        if (modes) {
-            SDL_DisplayMode* mode = nullptr;
-            for (int i = 0; i < num_modes; ++i) {
-                mode = modes[i];
-                SDL_GetDisplayBounds(instance_ID, &display_bounds);
-                if ((mode->w == width) && (mode->h == height)) {
-                    found = true;
-                    std::memcpy(mode_for_ID, mode, sizeof(SDL_DisplayMode)); // pmx-20251026 I'm not sure of the life length of the data pointed
-                    // by 'mode', for the time being, I prefer to copy. May recheck later.
-                    break;
-                }
-            }
-        }
-        if (found == false) {
-            // The requested resolution isn't an available fullscreen mode. Fall
-            // back to the native/desktop mode rather than aborting, so a stale or
-            // unsupported resolution doesn't prevent the game from starting in
-            // fullscreen. The settings UI only offers detected modes, so this only
-            // trips on a bad/legacy configured resolution.
-            VS_LOG_AND_FLUSH(serious_warning, (boost::format("Requested fullscreen resolution %1%x%2% not available; falling back to the native/desktop mode") % width % height));
-            const SDL_DisplayMode *desktop_mode = SDL_GetDesktopDisplayMode(instance_ID);
-            if (desktop_mode != nullptr) {
-                std::memcpy(mode_for_ID, desktop_mode, sizeof(SDL_DisplayMode));
-                SDL_GetDisplayBounds(instance_ID, &display_bounds);
-            } else {
-                VS_LOG_FLUSH_EXIT(fatal, "Could not get desktop display mode", 1);
-            }
-        }
-        SDL_free(modes);
+        find_fullscreen_display_mode(instance_ID, display_bounds, &mode_for_ID);
     } else { // Not full screen
         video_flags |= SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN;
         const SDL_DisplayMode* desktop_mode = SDL_GetDesktopDisplayMode(instance_ID);
         if (desktop_mode != nullptr) {
-            std::memcpy(mode_for_ID, desktop_mode, sizeof(SDL_DisplayMode));
-            SDL_GetDisplayBounds(instance_ID, &display_bounds);
+            mode_for_ID = *desktop_mode;
+            display_bounds.w = desktop_mode->w;
+            display_bounds.h = desktop_mode->h;
         } else {
             VS_LOG_FLUSH_EXIT(fatal, "Could not get desktop display mode", 1);
         }
@@ -584,35 +608,47 @@ static bool setup_sdl_video_mode() {
     renderer = nullptr;
 
     if (configuration().graphics.gl_accelerated_visual) {
-        result = try_creating_window_and_renderer("Vega Strike", width, height, "opengl", video_flags, &window, &renderer);
-        if (result == false) {
-            VS_LOG_AND_FLUSH(serious_warning, (boost::format("Creating window and renderer failed with error: %1%") % SDL_GetError()));
-            VS_LOG_AND_FLUSH(serious_warning, "Please make sure a graphics card driver is installed and functioning properly.");
+        result = try_creating_window_and_renderer("Vega Strike", width, height, "opengl", video_flags,
+                &window, &renderer);
+        if (!result) {
+            VS_LOG_AND_FLUSH(serious_warning, (boost::format("Creating window and renderer failed with error: %1%")
+                    % SDL_GetError()));
+            VS_LOG_AND_FLUSH(serious_warning,
+                    "Please make sure a graphics card driver is installed and functioning properly.");
             SDL_ClearError();
-            (configuration()).graphics.gl_accelerated_visual = false;
+            configuration().graphics.gl_accelerated_visual = false;
 
-            result = try_creating_window_and_renderer("Vega Strike", width, height, "software", video_flags, &window, &renderer);
-            if (result == false) {
-                VS_LOG_FLUSH_EXIT(fatal, (boost::format("Creating window and renderer failed even with software rendering! Error message: %1%") % SDL_GetError()), 1);
+            result = try_creating_window_and_renderer("Vega Strike", width, height, "software",
+                    video_flags, &window, &renderer);
+            if (!result) {
+                VS_LOG_FLUSH_EXIT(fatal, (boost::format(
+                        "Creating window and renderer failed even with software rendering! Error message: %1%")
+                        % SDL_GetError()), 1);
             }
         }
     } else {
-        result = try_creating_window_and_renderer("Vega Strike", width, height, "software", video_flags, &window, &renderer);
-        if (result == false) {
-            VS_LOG_FLUSH_EXIT(fatal, (boost::format("Creating window and renderer failed even with software rendering! Error message: %1%") % SDL_GetError()), 1);
+        result = try_creating_window_and_renderer("Vega Strike", width, height, "software",
+                video_flags, &window, &renderer);
+        if (!result) {
+            VS_LOG_FLUSH_EXIT(fatal, (boost::format(
+                    "Creating window and renderer failed even with software rendering! Error message: %1%")
+                    % SDL_GetError()), 1);
         }
     }
-    std::string operation_description = (boost::format("SDL_SetWindowSize(%1%, %2%, %3%)") % window % width % height).str();
+    std::string operation_description =
+            (boost::format("SDL_SetWindowSize(%1%, %2%, %3%)") % window % width % height).str();
     if (SDL_SetWindowSize(window, width, height)) {
         VS_LOG_SDL_SUCCESS(operation_description);
     } else {
         VS_LOG_SDL_ERROR(operation_description);
     }
 
-    operation_description = (boost::format("SDL_GetCurrentRenderOutputSize(%1%, &native_resolution_x, &native_resolution_y)") % renderer).str();
+    operation_description = (boost::format(
+            "SDL_GetCurrentRenderOutputSize(%1%, &native_resolution_x, &native_resolution_y)") % renderer).str();
     if (SDL_GetCurrentRenderOutputSize(renderer, &native_resolution_x, &native_resolution_y)) {
         VS_LOG_SDL_SUCCESS(operation_description);
-        VS_LOG_SDL_INFO((boost::format("native resolution: width=%1%, height=%2%") % native_resolution_x % native_resolution_y).str());
+        VS_LOG_SDL_INFO((boost::format("native resolution: width=%1%, height=%2%")
+                % native_resolution_x % native_resolution_y).str());
     } else {
         VS_LOG_SDL_ERROR(operation_description);
     }
@@ -623,19 +659,30 @@ static bool setup_sdl_video_mode() {
     } else {
         VS_LOG_SDL_ERROR(operation_description);
     }
-    const int refx = display_bounds.x + display_bounds.w / 2 - width / 2;
-    const int refy = display_bounds.y + display_bounds.h / 2 - height / 2;
+    const int refx = display_bounds.x + (display_bounds.w / 2) - (width / 2);
+    const int refy = display_bounds.y + (display_bounds.h / 2) - (height / 2);
 
     if (full_screen) {
-        SDL_SetWindowPosition(window, display_bounds.x, display_bounds.y);
-        SDL_SetWindowFullscreenMode(window, mode_for_ID);
+        operation_description = (boost::format("SDL_SetWindowPosition(%1%, %2%, %3%)")
+                % window % display_bounds.x % display_bounds.y).str();
+        if (SDL_SetWindowPosition(window, display_bounds.x, display_bounds.y)) {
+            VS_LOG_SDL_SUCCESS(operation_description);
+        } else {
+            VS_LOG_SDL_ERROR(operation_description);
+        }
+        operation_description = (boost::format("SDL_SetWindowFullscreenMode(%1%, &mode_for_ID)") % window).str();
+        if (!SDL_SetWindowFullscreenMode(window, &mode_for_ID)) {
+            VS_LOG_SDL_ERROR(operation_description);
+        } else {
+            VS_LOG_SDL_SUCCESS(operation_description);
+        }
     } else {
         SDL_SetWindowPosition(window, refx, refy);
     }
 
     operation_description = (boost::format("SDL_GL_CreateContext(%1%)") % window).str();
     SDL_GLContext context = SDL_GL_CreateContext(window);
-    if (context) {
+    if (context != nullptr) {
         VS_LOG_SDL_SUCCESS(operation_description);
     } else {
         VS_LOG_SDL_ERROR(operation_description);
@@ -675,7 +722,7 @@ static bool setup_sdl_video_mode() {
             font_file.clear();
         }
     }
-    InitGui(window, &context, configuration().graphics.font_point_dbl,
+    InitGui(window, &context, configuration().graphics.font_point_flt,
             font_file.empty() ? nullptr : font_file.c_str());
 
     return true;
@@ -753,6 +800,7 @@ void winsys_init(int *argc, char **argv, char const *window_title, char const *i
     SDL_GL_SetAttribute( SDL_GL_STENCIL_SIZE, 8 );
 #endif
 
+    // FIXME: Infinite recursion if setup_sdl_video_mode() returns false
     if (!setup_sdl_video_mode()) {
         winsys_init(argc, argv, window_title, icon_title);
     } else {
@@ -850,7 +898,7 @@ void winsys_apply_resolution(int width, int height, bool fullscreen) {
     g.resolution_y = height;
     g.full_screen = fullscreen;
 
-    int screen_number = g.screen;
+    int const screen_number = g.screen;
     std::string screen_name;
     SDL_DisplayID instance_ID = 0;
     get_sdl_display_name_by_number(screen_number, screen_name, instance_ID);
@@ -859,7 +907,7 @@ void winsys_apply_resolution(int width, int height, bool fullscreen) {
         SDL_SetWindowFullscreen(window, true);
         int num_modes = 0;
         SDL_DisplayMode **modes = SDL_GetFullscreenDisplayModes(instance_ID, &num_modes);
-        if (modes) {
+        if (modes != nullptr) {
             for (int i = 0; i < num_modes; ++i) {
                 if (modes[i]->w == width && modes[i]->h == height) {
                     SDL_SetWindowFullscreenMode(window, modes[i]);
@@ -867,7 +915,9 @@ void winsys_apply_resolution(int width, int height, bool fullscreen) {
                 }
             }
         }
-        if (modes) SDL_free(modes);
+        if (modes != nullptr) {
+            SDL_free(static_cast<void *>(modes));
+        }
     } else {
         SDL_SetWindowFullscreen(window, false);
         SDL_SetWindowSize(window, width, height);
@@ -877,7 +927,7 @@ void winsys_apply_resolution(int width, int height, bool fullscreen) {
     // GL viewport update for the new mode. In windowed this normally fires via
     // SDL_EVENT_WINDOW_RESIZED; fullscreen mode changes may not, so force it here.
     get_screen_measurements();
-    if (reshape_func) {
+    if (reshape_func != nullptr) {
         (*reshape_func)(native_resolution_x, native_resolution_y);
     }
 }
@@ -1000,15 +1050,12 @@ void winsys_process_events() {
                         // window). And persist the settled size so a manual resize
                         // survives a restart (debounced below; a live drag fires many
                         // RESIZED events).
-                        auto &g = configuration().graphics;
-                        if (g.resolution_y > 0) {
-                            g.aspect_flt = (float)g.resolution_x / (float)g.resolution_y;
-                        }
-                        s_persist_resize_w = g.resolution_x;
-                        s_persist_resize_h = g.resolution_y;
+                        s_persist_resize_w = configuration().graphics.resolution_x;
+                        s_persist_resize_h = configuration().graphics.resolution_y;
                         s_persist_resize_deadline = SDL_GetTicks() + RESIZE_PERSIST_DEBOUNCE_MS;
                     }
-                    if (reshape_func) {
+                    // TODO: Should we wait to call this until RESIZE_PERSIST_DEBOUNCE_MS has passed?
+                    if (reshape_func != nullptr) {
                         (*reshape_func)(native_resolution_x,
                                 native_resolution_y);
                     }
