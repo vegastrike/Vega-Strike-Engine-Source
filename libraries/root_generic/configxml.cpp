@@ -32,6 +32,7 @@
 
 #include "root_generic/xml_support.h"
 #include <assert.h>
+#include <cstdlib>
 #include "root_generic/configxml.h"
 
 #include "configuration/configuration.h"
@@ -45,8 +46,7 @@ VegaConfig::VegaConfig(const char *configfile) {
     configNodeFactory domf;
     configNode *top = (configNode *) domf.LoadXML(configfile);
     if (top == nullptr) {
-        VS_LOG_AND_FLUSH(fatal, "Panic exit - no configuration");
-        VSExit(0);
+        VS_LOG_FLUSH_EXIT(fatal, "Panic exit - no configuration", EXIT_FAILURE);
     }
     variables = nullptr;
     colors = nullptr;
@@ -387,4 +387,3 @@ bool VegaConfig::setVariable(string section, string subsection, string name, str
     map_variables[hashname] = value;
     return true;
 }
-

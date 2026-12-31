@@ -1099,7 +1099,7 @@ bool DirectoryExists(const string &filename) {
 int FileExists(const string &root, const char *filename, VSFileType type, bool lookinvolume) {
     int found = -1;
     bool volok = false;
-    string fullpath;
+    std::string fullpath;
     const char *file;
     if (filename[0] == '/') {
         file = filename + 1;
@@ -1116,7 +1116,7 @@ int FileExists(const string &root, const char *filename, VSFileType type, bool l
         struct stat s{};
         if (stat(fullpath.c_str(), &s) >= 0) {
             if (s.st_mode & S_IFDIR) {
-                VS_LOG(error, " File is a directory ! ");
+                VS_LOG(debug, (boost::format(" File '%1%' is a directory ! ") % fullpath));
                 found = -1;
             } else {
                 isin_bigvolumes = VSFSNone;

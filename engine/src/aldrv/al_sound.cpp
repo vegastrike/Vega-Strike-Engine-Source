@@ -446,7 +446,13 @@ static int LoadSound(ALuint buffer, bool looping, bool music) {
 using namespace VSFileSystem;
 
 bool AUDLoadSoundFile(const char *s, struct AUDSoundProperties *info, bool use_fileptr) {
-    VS_LOG(trace, (boost::format("Loading sound file %1%") % s));
+    if (s == nullptr || strcmp(s, "") == 0) {
+        VS_LOG(debug, (boost::format("No sound file name given")));
+        info->success = false;
+        return false;
+    }
+
+    VS_LOG(trace, (boost::format("Loading sound file '%1%'") % s));
 
     info->success = false;
 
@@ -561,13 +567,13 @@ int AUDCreateSoundWAV(const std::string &s, const bool music, const bool LOOP) {
             VS_LOG(trace, (boost::format("Sound %1$s restored with alBuffer %2$d") % s % *wavbuf));
 #endif
         }
-        if (wavbuf == NULL) {
+        if (wavbuf == nullptr) {
             AUDSoundProperties info;
             if (!AUDLoadSoundFile(s.c_str(), &info)) {
                 soundHash.Put(info.hashname, &nil_wavebuf);
                 return -1;
             }
-            wavbuf = (ALuint *) malloc(sizeof(ALuint));
+            wavbuf = static_cast<ALuint *>(malloc(sizeof(ALuint)));
             alGenBuffers(1, wavbuf);
             alBufferData(*wavbuf, info.format, info.wave, info.size, info.freq);
             free(info.wave);             //alutUnloadWAV(format,wave,size,freq);
