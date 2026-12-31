@@ -141,6 +141,7 @@ public:
     bool        ShipDamaged() const;
     bool        AllowedUpgrade(const Cargo &upgrade) const;
     bool        UpgradeAlreadyInstalled(const Cargo &upgrade) const;
+    bool        UpgradeAlreadyBought(const Cargo &upgrade) const;
     void        DamageRandomSystem();
     void        GenerateHudText(std::string getDamageColor(double));
     std::string GetHudText(std::string getDamageColor(double));  // generated on demand; a repair changes it
@@ -182,6 +183,11 @@ public:
 
     Component       *GetComponentByType(const ComponentType type);
     const Component *GetComponentByType(const ComponentType type) const;
+
+protected:
+    // Returns the unit key for the ship. Overridden by Unit to return the actual key.
+    // Used by UpgradeAlreadyInstalled to check for Milspec ships.
+    virtual const std::string& GetUnitKey() const;
 
 private:
     /** Whether a component is part of the ship itself, and so not for sale */
