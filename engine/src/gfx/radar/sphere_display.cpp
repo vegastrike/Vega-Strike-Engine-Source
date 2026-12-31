@@ -27,19 +27,21 @@
  */
 
 
-#include "root_generic/lin_time.h" // GetElapsedTime
-#include "cmd/unit_generic.h"
-#include "cmd/unit_util.h"
-#include "gfx_generic/mesh.h"
-#include "src/gfxlib.h"
-#include "viewarea.h"
 #include "sphere_display.h"
-#include "src/physics.h"
-#include "root_generic/configxml.h"
 
 #include <algorithm>
 #include <cmath>
 #include <map>
+
+#include "cmd/unit_generic.h"
+#include "cmd/unit_util.h"
+#include "gfx_generic/mesh.h"
+#include "root_generic/configxml.h"
+#include "root_generic/lin_time.h"  // GetElapsedTime
+#include "root_generic/vega_profile.h"
+#include "src/gfxlib.h"
+#include "src/physics.h"
+#include "viewarea.h"
 
 #define TRACK_SIZE 2.0
 #define CLOUD_POINT_SIZE 1.5
@@ -220,6 +222,8 @@ void SphereDisplay::Draw(const Sensor &sensor,
 
     radarTime += GetElapsedTime();
 
+    START_PROFILE(sphere_display_draw);
+
     impl->clear();
 
     leftRadar.SetSprite(frontSprite);
@@ -245,16 +249,22 @@ void SphereDisplay::Draw(const Sensor &sensor,
     // below and this loop draws exactly what it drew before the clouds existed.
     const bool draw_clouds = configuration().graphics.hud.radar_point_clouds;
 
+    START_CUMULATIVE_PROFILE(draw_mesh_clouds);
+    START_CUMULATIVE_PROFILE(draw_bodies);
+    START_CUMULATIVE_PROFILE(draw_tracks);
     for (Sensor::TrackCollection::const_iterator it = tracks.begin(); it != tracks.end(); ++it) {
         const bool cloud = draw_clouds && CloudWorthDrawing(*it);
         if (cloud && IsBody(it->GetType())) {
             // A body's disc can straddle the hemisphere boundary, so draw the half visible on
             // each radar rather than assigning the whole body to one of them. A body is its
             // cloud; it has no blip.
+            START_CUMULATIVE_PROFILE_SEGMENT(draw_bodies);
             DrawBody(sensor, rightRadar, *it, true);
             DrawBody(sensor, leftRadar, *it, false);
+            END_CUMULATIVE_PROFILE_SEGMENT(draw_bodies);
             continue;
         }
+        START_CUMULATIVE_PROFILE_SEGMENT(draw_tracks);
         const bool draw_both = configuration().graphics.hud.draw_blips_on_both_radar;
         if (it->GetPosition().z < 0 || draw_both) {
             // Draw tracks behind the ship
@@ -264,13 +274,19 @@ void SphereDisplay::Draw(const Sensor &sensor,
             // Draw tracks in front of the ship
             DrawTrack(sensor, leftRadar, *it);
         }
+        END_CUMULATIVE_PROFILE_SEGMENT(draw_tracks);
         if (cloud && HasGeometry(*it)) {
             // Everything else keeps the blip that carries its colour and its state -- blink,
             // fade, jitter -- and gains the shape of its own meshes around it.
+            START_CUMULATIVE_PROFILE_SEGMENT(draw_mesh_clouds);
             DrawMeshCloud(sensor, rightRadar, *it, true);
             DrawMeshCloud(sensor, leftRadar, *it, false);
+            END_CUMULATIVE_PROFILE_SEGMENT(draw_mesh_clouds);
         }
     }
+    END_CUMULATIVE_PROFILE(draw_mesh_clouds);
+    END_CUMULATIVE_PROFILE(draw_bodies);
+    END_CUMULATIVE_PROFILE(draw_tracks);
 
     GFXPointSize(TRACK_SIZE);
     GFXDraw(GFXPOINT, impl->points);
@@ -287,6 +303,7 @@ void SphereDisplay::Draw(const Sensor &sensor,
     GFXPointSize(1);
     GFXDisable(DEPTHTEST);
     GFXDisable(DEPTHWRITE);
+    END_PROFILE(sphere_display_draw);
 }
 
 void SphereDisplay::DrawTrack(const Sensor &sensor,
@@ -450,7 +467,9 @@ void SphereDisplay::DrawMeshCloud(const Sensor &sensor,
     const unsigned int meshes = unit->nummesh(); // the last meshdata entry is the shield
     const int per_mesh = std::max(1, point_count / static_cast<int>(std::max(1u, meshes)));
     int drawn = 0;
+    START_CUMULATIVE_PROFILE(mesh_points_sampling);
     for (unsigned int m = 0; m < meshes && drawn < point_count; ++m) {
+        START_CUMULATIVE_PROFILE_SEGMENT(mesh_points_sampling);
         const Mesh *mesh = unit->meshdata[m];
         if (mesh == nullptr) {
             continue;
@@ -478,7 +497,14 @@ void SphereDisplay::DrawMeshCloud(const Sensor &sensor,
             impl->cloud.insert(GFXColorVertex(point, color));
             ++drawn;
         }
+        END_CUMULATIVE_PROFILE_SEGMENT(mesh_points_sampling);
     }
+    END_CUMULATIVE_PROFILE(mesh_points_sampling);
+#ifdef LOG_TIME_TAKEN_DETAILS
+    if (mesh_points_sampling_cumulative_duration >= kThresholdDuration) {
+        VS_LOG(trace, (boost::format("%1%: %2% points drawn") % __FUNCTION__ % drawn));
+    }
+#endif
 }
 
 void SphereDisplay::DrawTargetMarker(const Vector &position, const GFXColor &color, float trackSize) {

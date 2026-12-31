@@ -122,7 +122,7 @@ IF (WIN32)
     TARGET_COMPILE_DEFINITIONS(vegastrike_cmd PUBLIC "$<$<CONFIG:Debug>:Py_DEBUG>")
 ENDIF()
 
-OPTION (LOG_TIME_TAKEN_DETAILS "Whether to log timing details in the main loop" OFF)
+OPTION (LOG_TIME_TAKEN_DETAILS "Whether to profile (log time taken by) certain critical code sections. Configure with -DLOG_TIME_TAKEN_DETAILS=ON, run with --debug=3" OFF)
 IF (LOG_TIME_TAKEN_DETAILS)
     TARGET_COMPILE_DEFINITIONS(vegastrike_cmd PUBLIC LOG_TIME_TAKEN_DETAILS)
 ENDIF ()

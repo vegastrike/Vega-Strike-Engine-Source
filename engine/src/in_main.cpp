@@ -24,17 +24,20 @@
  * You should have received a copy of the GNU General Public License
  * along with Vega Strike.  If not, see <https://www.gnu.org/licenses/>.
  */
-#include <queue>
 #include <list>
-using std::queue;
-using std::list;
+#include <queue>
+
+#include <boost/format/format_fwd.hpp>
+
+#include "root_generic/vega_profile.h"
 
 #include "src/in_kb.h"
 #include "src/in_mouse.h"
 #include "src/in_joystick.h"
 #include "src/in_handler.h"
 
-#include <map>
+using std::list;
+using std::queue;
 
 
 queue<InputListener *> activationreqqueue;
@@ -56,13 +59,19 @@ void RemoveListener(InputListener *il) {
 }
 
 void ProcessInput(size_t whichplayer) {
+    START_PROFILE(process_kb);
     ProcessKB();
+    END_PROFILE(process_kb);
+    START_PROFILE(process_mouse);
     ProcessMouse();
+    END_PROFILE(process_mouse);
+    START_PROFILE(process_joysticks);
     for (int i = 0; i < MAX_JOYSTICKS; i++) {
         if (joystick[i]->player == whichplayer) {
             ProcessJoystick(i);
         }
     }
+    END_PROFILE(process_joysticks);
 }
 
 void InitInput() {
@@ -73,4 +82,3 @@ void InitInput() {
 void DeInitInput() {
     DeInitJoystick();
 }
-

@@ -32,6 +32,7 @@
 #include "src/star_system.h"
 
 #include "root_generic/lin_time.h"
+#include "root_generic/vega_profile.h"
 #include "src/audiolib.h"
 #include "src/config_xml.h"
 #include "root_generic/vs_globals.h"
@@ -301,47 +302,31 @@ public:
 #define UPDATEDEBUG  //for hard to track down bugs
 
 void StarSystem::Draw(bool DrawCockpit) {
-#if defined(LOG_TIME_TAKEN_DETAILS)
-    const double start_time = realTime();
-#endif
+    START_PROFILE(star_system_draw_total);
     GFXEnable(DEPTHTEST);
     GFXEnable(DEPTHWRITE);
     saved_interpolation_blend_factor = interpolation_blend_factor =
             (1. / PHY_NUM) * ((PHY_NUM * time) / static_cast<double>(simulation_atom_var) + current_stage);
     GFXColor4f(1, 1, 1, 1);
     if (DrawCockpit) {
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        const double b4_update_all_frame = realTime();
-#endif
+        START_PROFILE(update_all_frame);
         AnimatedTexture::UpdateAllFrame();
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        const double after_update_all_frame = realTime();
-        VS_LOG(trace,
-               (boost::format("%1%: Time taken by AnimatedTexture::UpdateAllFrame(): %2%") % __FUNCTION__ % (
-                   after_update_all_frame - b4_update_all_frame)));
-#endif
+        END_PROFILE(update_all_frame);
     }
+    START_PROFILE(adjust_continuous_terrain);
     for (auto& continuous_terrain : continuous_terrains) {
         continuous_terrain->AdjustTerrain(this);
     }
-    Unit* par;
-    if ((par = _Universe->AccessCockpit()->GetParent()) == nullptr) {
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        const double b4_universe_access_camera_update_gfx = realTime();
-#endif
+    END_PROFILE(adjust_continuous_terrain);
+    Unit* par = _Universe->AccessCockpit()->GetParent();
+    if (par == nullptr) {
+        START_PROFILE(universe_access_camera_update_gfx);
         _Universe->AccessCamera()->UpdateGFX(GFXTRUE);
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        const double after_universe_access_camera_update_gfx = realTime();
-        VS_LOG(trace,
-               (boost::format("%1%: Time taken by _Universe->AccessCamera()->UpdateGFX(GFXTRUE): %2%") % __FUNCTION__ %
-                   (after_universe_access_camera_update_gfx - b4_universe_access_camera_update_gfx)));
-#endif
+        END_PROFILE(universe_access_camera_update_gfx);
     }
     else if (!par->isSubUnit()) {
         //now we can assume world is topps
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        const double b4_linear_interpolation = realTime();
-#endif
+        START_PROFILE(linear_interpolation);
         par->cumulative_transformation = linear_interpolate(par->prev_physical_state,
                                                             par->curr_physical_state,
                                                             interpolation_blend_factor);
@@ -351,23 +336,12 @@ void StarSystem::Draw(bool DrawCockpit) {
                                                                  targ->curr_physical_state,
                                                                  interpolation_blend_factor);
         }
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        const double after_linear_interpolation = realTime();
-        VS_LOG(trace,
-               (boost::format("%1%: Time taken by cumulative transformations / linear interpolations: %2%") %
-                   __FUNCTION__ % (after_linear_interpolation - b4_linear_interpolation)));
-#endif
+        END_PROFILE(linear_interpolation);
+        START_PROFILE(viewport_update_gfx);
         _Universe->AccessCockpit()->SetupViewPort(true);
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        const double after_viewport_update_gfx = realTime();
-        VS_LOG(trace,
-               (boost::format("%1%: Time taken by _Universe->AccessCockpit()->SetupViewPort(true): %2%") % __FUNCTION__
-                   % (after_viewport_update_gfx - after_linear_interpolation)));
-#endif
+        END_PROFILE(viewport_update_gfx);
     }
-#if defined(LOG_TIME_TAKEN_DETAILS)
-    double setup_draw_time = realTime();
-#endif
+    START_PROFILE(camera_setup_phase);
     {
         cam_setup_phase = true;
 
@@ -406,20 +380,12 @@ void StarSystem::Draw(bool DrawCockpit) {
 
         cam_setup_phase = false;
     }
-#if defined(LOG_TIME_TAKEN_DETAILS)
-    setup_draw_time = realTime() - setup_draw_time;
-    VS_LOG(trace, (boost::format("%1%: Time taken by cam setup phase: %2%") % __FUNCTION__ % setup_draw_time));
-    const double b4_background_draw = realTime();
-#endif
+    END_PROFILE(camera_setup_phase);
+    START_PROFILE(background_draw);
     GFXDisable(LIGHTING);
     background->Draw();
-#if defined(LOG_TIME_TAKEN_DETAILS)
-    const double after_background_draw = realTime();
-    VS_LOG(trace,
-           (boost::format("%1%: Time taken by background->Draw(): %2%") % __FUNCTION__ % (after_background_draw -
-               b4_background_draw)));
-    double drawtime = realTime();
-#endif
+    END_PROFILE(background_draw);
+    START_PROFILE(draw);
 
     // Initialize occluder system (we'll populate it during unit render)
     Occlusion::start();
@@ -449,30 +415,20 @@ void StarSystem::Draw(bool DrawCockpit) {
     drawer.action.drawParents(); //draw units targeted by camera
     //FIXME  maybe we could do bolts & units instead of unit only--and avoid bolt drawing step
 
-#if defined(LOG_TIME_TAKEN_DETAILS)
-    drawtime = realTime() - drawtime;
-    VS_LOG(trace, (boost::format("%1%: Time taken by drawing: %2%") % __FUNCTION__ % drawtime));
-#endif
+    END_PROFILE(draw);
+    START_PROFILE(warp_trail_draw);
     WarpTrailDraw();
-#if defined(LOG_TIME_TAKEN_DETAILS)
-    const double after_warp_trail_draw = realTime();
-#endif
+    END_PROFILE(warp_trail_draw);
+    START_PROFILE(gfx_fog_mode);
     GFXFogMode(FOG_OFF);
-#if defined(LOG_TIME_TAKEN_DETAILS)
-    const double after_gfx_fog_mode = realTime();
-    VS_LOG(trace,
-           (boost::format("%1%: Time taken by GFXFogMode(FOG_OFF): %2%") % __FUNCTION__ % (after_gfx_fog_mode -
-               after_warp_trail_draw)));
-#endif
+    END_PROFILE(gfx_fog_mode);
 
     // At this point, we've set all occluders
     // Mesh::ProcessXMeshes will query it
 
     GFXColor tmpcol(0, 0, 0, 1);
     GFXGetLightContextAmbient(tmpcol);
-#if defined(LOG_TIME_TAKEN_DETAILS)
-    double process_mesh = realTime();
-#endif
+    START_PROFILE(process_mesh);
     if (!configuration().graphics.draw_near_stars_in_front_of_planets) {
         stars->Draw();
     }
@@ -486,11 +442,8 @@ void StarSystem::Draw(bool DrawCockpit) {
     Planet::ProcessTerrains();
     Terrain::RenderAll();
     Mesh::ProcessUndrawnMeshes(true);
-#if defined(LOG_TIME_TAKEN_DETAILS)
-    process_mesh = realTime() - process_mesh;
-    VS_LOG(trace, (boost::format("%1%: Time taken by mesh processing: %2%") % __FUNCTION__ % process_mesh));
-    const double b4_wrapup = realTime();
-#endif
+    END_PROFILE(process_mesh);
+    START_PROFILE(wrap_up);
     Nebula* neb;
 
     Matrix ident;
@@ -518,11 +471,8 @@ void StarSystem::Draw(bool DrawCockpit) {
 
     // And now we're done with the occluder set
     Occlusion::end();
-#if defined(LOG_TIME_TAKEN_DETAILS)
-    const double after_wrapup = realTime();
-    VS_LOG(trace, (boost::format("%1%: Time taken by wrap up: %2%") % __FUNCTION__ % (after_wrapup - b4_wrapup)));
-    VS_LOG(trace, (boost::format("%1%: Total time taken: %2%") % __FUNCTION__ % (after_wrapup - start_time)));
-#endif
+    END_PROFILE(wrap_up);
+    END_PROFILE(star_system_draw_total);
 }
 
 extern void update_ani_cache();
@@ -973,20 +923,16 @@ void StarSystem::RequestPhysics(Unit *un, unsigned int queue) {
 //randomization on priority changes, so we're fine.
 void StarSystem::UpdateUnitsPhysics(bool firstframe) {
     static int batchcount = SIM_QUEUE_SIZE - 1;
-#if defined(LOG_TIME_TAKEN_DETAILS)
-    double collide_time = 0.0;
-    double bolt_time = 0.0;
-    double time_on_two_arg_UpdateUnitPhysics = 0.0;
-#endif
+    START_CUMULATIVE_PROFILE(collide);
+    START_CUMULATIVE_PROFILE(bolt);
+    START_CUMULATIVE_PROFILE(two_arg_UpdateUnitPhysics);
     targetpick = 0.0;
     aggfire = 0.0;
     numprocessed = 0;
     stats.CheckVitals(this);
 
     for (++batchcount; batchcount > 0; --batchcount) {
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        const double before_calling_two_arg_UpdateUnitPhysics = realTime();
-#endif
+        START_CUMULATIVE_PROFILE_SEGMENT(two_arg_UpdateUnitPhysics);
         try {
             UnitCollection col = physics_buffer[current_sim_location];
             un_iter iter = physics_buffer[current_sim_location].createIterator();
@@ -1003,13 +949,11 @@ void StarSystem::UpdateUnitsPhysics(bool firstframe) {
             }
             throw;
         }
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        const double c0 = realTime();
-#endif
+        END_CUMULATIVE_PROFILE_SEGMENT(two_arg_UpdateUnitPhysics);
+        START_CUMULATIVE_PROFILE_SEGMENT(bolt);
         Bolt::UpdatePhysics(this);
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        const double cc = realTime();
-#endif
+        END_CUMULATIVE_PROFILE_SEGMENT(bolt);
+        START_CUMULATIVE_PROFILE_SEGMENT(collide);
         last_collisions.clear();
         collide_map[Unit::UNIT_BOLT]->flatten();
         if (Unit::NUM_COLLIDE_MAPS > 1) {
@@ -1032,22 +976,15 @@ void StarSystem::UpdateUnitsPhysics(bool firstframe) {
                 iter.moveBefore(physics_buffer[newloc]);
             }
         }
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        const double dd = realTime();
-        time_on_two_arg_UpdateUnitPhysics += c0 - before_calling_two_arg_UpdateUnitPhysics;
-        collide_time += dd - cc;
-        bolt_time += cc - c0;
-#endif
+        END_CUMULATIVE_PROFILE_SEGMENT(collide);
         current_sim_location = (current_sim_location + 1) % SIM_QUEUE_SIZE;
         ++physicsframecounter;
         totalprocessed += theunitcounter;
         theunitcounter = 0;
     }
-#if defined(LOG_TIME_TAKEN_DETAILS)
-    VS_LOG(trace, (boost::format("Time taken by two-arg UpdateUnitPhysics: %1%") % time_on_two_arg_UpdateUnitPhysics));
-    VS_LOG(trace, (boost::format("Time taken by unit->CollideAll() ('collidetime'): %1%") % collide_time));
-    VS_LOG(trace, (boost::format("Time taken by Bolt::UpdatePhysics(this) ('bolttime'): %1%") % bolt_time));
-#endif
+    END_CUMULATIVE_PROFILE(two_arg_UpdateUnitPhysics);
+    END_CUMULATIVE_PROFILE(collide);
+    END_CUMULATIVE_PROFILE(bolt);
 }
 
 void StarSystem::UpdateUnitPhysics(bool firstframe, Unit *unit) {
@@ -1106,6 +1043,7 @@ extern float getTimeCompression();
 void ExecuteDirector() {
     unsigned int curcockpit = _Universe->CurrentCockpit();
     {
+        START_CUMULATIVE_PROFILE(director_loop);
         for (unsigned int i = 0; i < active_missions.size(); ++i) {
             if (active_missions[i]) {
                 _Universe->SetActiveCockpit(active_missions[i]->player_num);
@@ -1114,18 +1052,24 @@ void ExecuteDirector() {
                     _Universe->pushActiveStarSystem(ss);
                 }
                 mission = active_missions[i];
+                START_CUMULATIVE_PROFILE_SEGMENT(director_loop);
                 active_missions[i]->DirectorLoop();
+                END_CUMULATIVE_PROFILE_SEGMENT(director_loop);
                 if (ss) {
                     _Universe->popActiveStarSystem();
                 }
             }
         }
+        END_CUMULATIVE_PROFILE(director_loop);
     }
     _Universe->SetActiveCockpit(curcockpit);
     mission = active_missions[0];
+    START_PROFILE(process_delayed_missions);
     processDelayedMissions();
+    END_PROFILE(process_delayed_missions);
 
     {
+        START_PROFILE(erase_missions);
         for (unsigned int i = 1; i < active_missions.size();) {
             if (active_missions[i]) {
                 if (active_missions[i]->runtime.pymissions) {
@@ -1142,6 +1086,7 @@ void ExecuteDirector() {
                 active_missions.Get()->erase(active_missions.Get()->begin() + i);
             }
         }
+        END_PROFILE(erase_missions);
     }
 }
 
@@ -1199,9 +1144,6 @@ void StarSystem::Update(float priority, bool executeDirector) {
     ///just be sure to restore this at the end
     time += GetElapsedTime();
     _Universe->pushActiveStarSystem(this);
-#if defined(LOG_TIME_TAKEN_DETAILS)
-    double bolttime = 0.0;
-#endif
     if (time > simulation_atom_var) {
         if (time > simulation_atom_var * 2) {
             VS_LOG(debug,
@@ -1210,115 +1152,95 @@ void StarSystem::Update(float priority, bool executeDirector) {
                             % __FILE__ % __LINE__ % time % simulation_atom_var));
         }
 
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        double missionSimulationTimeSubtotal = 0.0;
-        double processUnitTimeSubtotal = 0.0;
-
-        double updateUnitsPhysicsTimeSubtotal = 0.0;
-        double updateMissilesTimeSubtotal = 0.0;
-        double collideTableUpdateTimeSubtotal = 0.0;
-        double updateCameraSoundsTimeSubtotal = 0.0;
-#endif
+        START_CUMULATIVE_PROFILE(mission_simulation_stage);
+        START_CUMULATIVE_PROFILE(terrain_collide);
+        START_CUMULATIVE_PROFILE(update_animated_texture);
+        START_CUMULATIVE_PROFILE(process_delete_queue);
+        START_CUMULATIVE_PROFILE(execute_director);
+        START_CUMULATIVE_PROFILE(refresh_sounds);
+        START_CUMULATIVE_PROFILE(active_missions_briefing_update);
+        START_CUMULATIVE_PROFILE(process_unit_stage);
+        START_CUMULATIVE_PROFILE(update_units_physics);
+        START_CUMULATIVE_PROFILE(update_missiles);
+        START_CUMULATIVE_PROFILE(collide_table_update);
+        START_CUMULATIVE_PROFILE(update_camera_sounds);
 
         //Chew up all sim_atoms that have elapsed since last update
         // ** stephengtuggy 2020-07-23: We definitely need this block of code! **
         while (time > simulation_atom_var) {
             VS_LOG(trace, "void StarSystem::Update( float priority, bool executeDirector ): Chewing up a sim atom");
             if (current_stage == MISSION_SIMULATION) {
-#if defined(LOG_TIME_TAKEN_DETAILS)
-                const double missionSimulationStageStartTime = realTime();
-#endif
+                START_CUMULATIVE_PROFILE_SEGMENT(mission_simulation_stage);
+                START_CUMULATIVE_PROFILE_SEGMENT(terrain_collide);
                 TerrainCollide();
+                END_CUMULATIVE_PROFILE_SEGMENT(terrain_collide);
+                START_CUMULATIVE_PROFILE_SEGMENT(update_animated_texture);
                 UpdateAnimatedTexture();
+                END_CUMULATIVE_PROFILE_SEGMENT(update_animated_texture);
+                START_CUMULATIVE_PROFILE_SEGMENT(process_delete_queue);
                 Unit::ProcessDeleteQueue();
+                END_CUMULATIVE_PROFILE_SEGMENT(process_delete_queue);
+                START_CUMULATIVE_PROFILE_SEGMENT(execute_director);
                 if ((run_only_player_starsystem
                         && _Universe->getActiveStarSystem(0) == this) || !run_only_player_starsystem) {
                     if (executeDirector) {
                         ExecuteDirector();
                     }
                 }
+                END_CUMULATIVE_PROFILE_SEGMENT(execute_director);
+                START_CUMULATIVE_PROFILE_SEGMENT(refresh_sounds);
                 static int dothis = 0;
                 if (this == _Universe->getActiveStarSystem(0)) {
                     if ((++dothis) % 2 == 0) {
                         AUDRefreshSounds();
                     }
                 }
+                END_CUMULATIVE_PROFILE_SEGMENT(refresh_sounds);
+                START_CUMULATIVE_PROFILE_SEGMENT(active_missions_briefing_update);
                 for (unsigned int i = 0; i < active_missions.size(); ++i) {
                     //waste of frakkin time
                     active_missions[i]->BriefingUpdate();
                 }
-#if defined(LOG_TIME_TAKEN_DETAILS)
-                const double missionSimulationStageEndTime = realTime();
-                missionSimulationTimeSubtotal += (missionSimulationStageEndTime - missionSimulationStageStartTime);
-                VS_LOG(trace,
-                       (boost::format(
-                           "void StarSystem::Update( float priority, bool executeDirector ): Time taken by MISSION_SIMULATION stage: %1%"
-                       ) % (missionSimulationStageEndTime - missionSimulationStageStartTime)));
-#endif
+                END_CUMULATIVE_PROFILE_SEGMENT(active_missions_briefing_update);
+                END_CUMULATIVE_PROFILE_SEGMENT(mission_simulation_stage);
                 current_stage = PROCESS_UNIT;
             } else if (current_stage == PROCESS_UNIT) {
-#if defined(LOG_TIME_TAKEN_DETAILS)
-                const double processUnitStageStartTime = realTime();
-#endif
+                START_CUMULATIVE_PROFILE_SEGMENT(process_unit_stage);
+                START_CUMULATIVE_PROFILE_SEGMENT(update_units_physics);
                 UpdateUnitsPhysics(firstframe);
-#if defined(LOG_TIME_TAKEN_DETAILS)
-                const double updateUnitsPhysicsDoneTime = realTime();
-                updateUnitsPhysicsTimeSubtotal += (updateUnitsPhysicsDoneTime - processUnitStageStartTime);
-#endif
+                END_CUMULATIVE_PROFILE_SEGMENT(update_units_physics);
+                START_CUMULATIVE_PROFILE_SEGMENT(update_missiles);
                 UpdateMissiles(); //do explosions
-#if defined(LOG_TIME_TAKEN_DETAILS)
-                const double updateMissilesDoneTime = realTime();
-                updateMissilesTimeSubtotal += (updateMissilesDoneTime - updateUnitsPhysicsDoneTime);
-#endif
+                END_CUMULATIVE_PROFILE_SEGMENT(update_missiles);
+                START_CUMULATIVE_PROFILE_SEGMENT(collide_table_update);
                 collide_table->Update();
-#if defined(LOG_TIME_TAKEN_DETAILS)
-                double collideTableUpdateDoneTime = realTime();
-                collideTableUpdateTimeSubtotal += (collideTableUpdateDoneTime - updateMissilesDoneTime);
-#endif
+                END_CUMULATIVE_PROFILE_SEGMENT(collide_table_update);
+                START_CUMULATIVE_PROFILE_SEGMENT(update_camera_sounds);
                 if (this == _Universe->getActiveStarSystem(0)) {
                     UpdateCameraSnds();
                 }
-#if defined(LOG_TIME_TAKEN_DETAILS)
-                bolttime = realTime();
-                bolttime = realTime() - bolttime;
-                double processUnitStageEndTime = realTime();
-                processUnitTimeSubtotal += (processUnitStageEndTime - processUnitStageStartTime);
-                updateCameraSoundsTimeSubtotal += (processUnitStageEndTime - collideTableUpdateDoneTime);
-                VS_LOG(trace,
-                       (boost::format(
-                           "void StarSystem::Update( float priority, bool executeDirector ): Time taken by PROCESS_UNIT stage: %1%"
-                       ) % (processUnitStageEndTime - processUnitStageStartTime)));
-#endif
+                END_CUMULATIVE_PROFILE_SEGMENT(update_camera_sounds);
+                END_CUMULATIVE_PROFILE_SEGMENT(process_unit_stage);
                 current_stage = MISSION_SIMULATION;
                 firstframe = false;
             }
             time -= simulation_atom_var;
         }
 
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        VS_LOG(trace,
-               (boost::format("%1% %2%: Subtotal of time taken by MISSION_SIMULATION: %3%") % __FILE__ % __LINE__ %
-                   missionSimulationTimeSubtotal));
-        VS_LOG(trace,
-               (boost::format("%1% %2%: Subtotal of time taken by PROCESS_UNIT: %3%") % __FILE__ % __LINE__ %
-                   processUnitTimeSubtotal));
+        END_CUMULATIVE_PROFILE(terrain_collide);
+        END_CUMULATIVE_PROFILE(update_animated_texture);
+        END_CUMULATIVE_PROFILE(process_delete_queue);
+        END_CUMULATIVE_PROFILE(execute_director);
+        END_CUMULATIVE_PROFILE(refresh_sounds);
+        END_CUMULATIVE_PROFILE(active_missions_briefing_update);
+        END_CUMULATIVE_PROFILE(mission_simulation_stage);
+        END_CUMULATIVE_PROFILE(update_units_physics);
+        END_CUMULATIVE_PROFILE(update_missiles);
+        END_CUMULATIVE_PROFILE(collide_table_update);
+        END_CUMULATIVE_PROFILE(update_camera_sounds);
+        END_CUMULATIVE_PROFILE(process_unit_stage);
 
-        VS_LOG(trace,
-               (boost::format("%1% %2%: Subtotal of time taken by updating units' physics: %3%") % __FILE__ % __LINE__ %
-                   updateUnitsPhysicsTimeSubtotal));
-        VS_LOG(trace,
-               (boost::format("%1% %2%: Subtotal of time taken by updating missiles: %3%") % __FILE__ % __LINE__ %
-                   updateMissilesTimeSubtotal));
-        VS_LOG(trace,
-               (boost::format("%1% %2%: Subtotal of time taken by updating collide tables: %3%") % __FILE__ % __LINE__ %
-                   collideTableUpdateTimeSubtotal));
-        VS_LOG(trace,
-               (boost::format("%1% %2%: Subtotal of time taken by updating camera sounds: %3%") % __FILE__ % __LINE__ %
-                   updateCameraSoundsTimeSubtotal));
-
-        const double cycleThroughPlayersStartTime = realTime();
-#endif
-
+        START_PROFILE(cycle_through_players);
         unsigned int i = _Universe->CurrentCockpit();
         for (unsigned int j = 0; j < _Universe->numPlayers(); ++j) {
             if (_Universe->AccessCockpit(j)->activeStarSystem == this) {
@@ -1334,12 +1256,7 @@ void StarSystem::Update(float priority, bool executeDirector) {
             }
         }
         _Universe->SetActiveCockpit(i);
-#if defined(LOG_TIME_TAKEN_DETAILS)
-        const double cycleThroughPlayersEndTime = realTime();
-        VS_LOG(trace,
-               (boost::format("%1% %2%: Time taken by cycling through active players / cockpits: %3%") % __FILE__ %
-                   __LINE__ % (cycleThroughPlayersEndTime - cycleThroughPlayersStartTime)));
-#endif
+        END_PROFILE(cycle_through_players);
     }
     if (sigIter.isDone()) {
         sigIter = draw_list.createIterator();

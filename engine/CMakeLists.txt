@@ -659,7 +659,7 @@ IF (NOT DISABLE_CLIENT)
         TARGET_COMPILE_DEFINITIONS(vegastrike-engine PUBLIC "$<$<CONFIG:Debug>:Py_DEBUG>")
     ENDIF()
 
-    OPTION (LOG_TIME_TAKEN_DETAILS "Whether to log timing details in the main loop" OFF)
+    OPTION (LOG_TIME_TAKEN_DETAILS "Whether to profile (log time taken by) certain critical code sections. Configure with -DLOG_TIME_TAKEN_DETAILS=ON, run with --debug=3" OFF)
     IF (LOG_TIME_TAKEN_DETAILS)
         TARGET_COMPILE_DEFINITIONS(vegastrike-engine PUBLIC LOG_TIME_TAKEN_DETAILS)
     ENDIF ()
