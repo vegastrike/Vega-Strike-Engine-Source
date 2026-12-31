@@ -1,0 +1,4 @@
+levenshtein-distance==1.0.1
+packaging==26.4
+pillow==13.0.0
+pytesseract==0.3.13
