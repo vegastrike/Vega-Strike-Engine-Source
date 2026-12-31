@@ -43,6 +43,9 @@ public:
     static int left;
     static int right;
 
+    double ship_mass = 1;
+    double ship_hull = 1;
+
     Armor();
 
     // Component Methods
@@ -63,6 +66,8 @@ public:
     bool Damaged() const override;
     void Repair() override;
     void Replace() override;
+
+    void SetMassAndHull(const double mass, const double hull);
 
     ~Armor() override;
 };

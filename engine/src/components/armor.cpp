@@ -28,6 +28,8 @@
 #include "components/armor.h"
 #include "damage/damage.h"
 #include "cmd/unit_csv_factory.h"
+#include "configuration/configuration.h"
+
 
 int Armor::front = 0;
 int Armor::back = 1;
@@ -131,7 +133,10 @@ bool Armor::Downgrade() {
     // Component
     Component::Downgrade();
 
-    facets.clear();
+    for(Resource<double>& facet :facets) {
+        facet.SetMaxValue(0);
+    }
+
     return true;
 }
 
@@ -143,14 +148,32 @@ bool Armor::Upgrade(const std::string upgrade_key) {
     Component::Upgrade(upgrade_key);
 
     // We only support single value armor
-    facets.clear();
-    const double armor_single_value = UnitCSVFactory::GetVariable(upgrade_key, "armor", 0.0);
+    double armor_single_value = UnitCSVFactory::GetVariable(upgrade_key, "armor", 0.0);
 
-    if(armor_single_value > 0.0) {
-        for (unsigned int i = 0; i < number_of_facets; i++) {
-            facets.push_back(Resource<double>(armor_single_value,0,armor_single_value));
+    if(armor_single_value == 0.0) {
+        for(Resource<double>& facet : facets) {
+            facet.SetMaxValue(0.0);
         }
+        return true;
     }
+    
+
+    double multiplier = 1;
+    
+    if(configuration().components.armor.use_size_based_armor_modifier) {
+        if(configuration().components.armor.use_mass) {
+            multiplier = ship_mass;
+        } else {
+            multiplier = ship_hull;
+        }
+
+        armor_single_value *= multiplier / 4;
+    }
+
+    for(Resource<double>& facet : facets) {
+        facet.SetMaxValue(armor_single_value);
+    }
+    
 
     return true;
 }
@@ -167,6 +190,11 @@ void Armor::Repair() {
     for(auto& facet : facets) {
         facet.RepairFully();
     }
+}
+
+void Armor::SetMassAndHull(const double mass, const double hull) {
+    ship_mass = mass;
+    ship_hull = hull;
 }
 
 void Armor::Replace() {
