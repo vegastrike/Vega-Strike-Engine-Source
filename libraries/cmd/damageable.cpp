@@ -374,12 +374,15 @@ void Damageable::DamageRandomSystem(InflictedDamage inflicted_damage, bool playe
 
     // A brief explanation
     // indiscriminate is a fraction (25% by default).
-    // Damage is calculated as 0.25 * rand + 0.75 * (hull_damage)/(current_hull)
-    // Therefore,
+    // The factor passed on is the share of a system left after the hit, so 1 does no damage:
+    // 0.25 * rand + 0.75 * (1 - hull_damage / current_hull)
+    // Therefore, the harder the hull is hit for what it has left, the more a system is damaged.
     double indiscriminate_system_destruction = configuration().physics.indiscriminate_system_destruction_dbl;
     double random_damage_factor = indiscriminate_system_destruction * randomDouble();
     double hull_damage_modifier = 1 - indiscriminate_system_destruction;
-    double hull_damage_factor = hull_damage_modifier * (1 - hull_damage / unit->hull.Get());
+    const double hull_damage_dealt = inflicted_damage.inflicted_damage_by_layer.at(DamageLayer::hull);
+    const double current_hull = unit->hull.Get();
+    double hull_damage_factor = hull_damage_modifier * (1 - (current_hull > 0 ? hull_damage_dealt / current_hull : 1.0));
     unit->DamageRandSys(random_damage_factor + hull_damage_factor, attack_vector);
 }
 
